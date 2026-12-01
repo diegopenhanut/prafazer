@@ -96,7 +96,7 @@ body.m #cal #c-new{position:fixed;right:18px;bottom:calc(20px + env(safe-area-in
     month=m;sel=fmt(new Date(m.getFullYear(),m.getMonth(),Math.min(dt.getDate(),last)));liUid=null;render();
   }
   function setDue(it,nd){
-    if(!it||it.t.due===nd)return;
+    if(!it||!items.includes(it)||it.t.due===nd)return;   // a tarefa pode ter mudado em outra aba/aparelho
     snapshot();
     it.raw=build(it.t,{text:setTag(it.t.text,'due',nd)});it.t=parse(it.raw);
     commit();sel=nd;liUid=it.uid;

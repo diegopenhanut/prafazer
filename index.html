@@ -472,9 +472,11 @@ function seed(){
     {title:'Concluídas',filter:'done',sort:'desc:completed'},
   ]};
 }
+const normCol=c=>({title:c.title||'Coluna',filter:c.filter||'',sort:c.sort||'',group:GROUPS[c.group]?c.group:''});
+const colsKey=cols=>JSON.stringify(cols.map(normCol));
 function applyData(d){
   items=(d.lines||[]).filter(l=>l.trim()).map(mk);
-  columns=(d.columns&&d.columns.length?d.columns:seed().columns).map(c=>({title:c.title||'Coluna',filter:c.filter||'',sort:c.sort||'',group:GROUPS[c.group]?c.group:''}));
+  columns=(d.columns&&d.columns.length?d.columns:seed().columns).map(normCol);
   focusCol=Math.min(focusCol,columns.length-1);selIdx=[];selUid=[];marked.clear();
 }
 const currentData=()=>({v:1,lines:items.map(i=>i.raw),columns});
@@ -500,10 +502,22 @@ const kSeed=()=>kData()+'-seed';           // "1" enquanto só existem as tarefa
 const kBase=()=>kData()+'-base';           // linhas da última sincronização (base do merge)
 const kDbx=()=>'topydo-dropbox'+sfx();
 const kTheme=()=>'topydo-theme'+sfx();
+const kColBase=()=>kData()+'-colbase';     // colunas da última sincronização (e o arquivo de onde vieram)
+const kColMod=()=>kData()+'-colmod';       // quando as colunas mudaram pela última vez
+const kColBackup=()=>kData()+'-colbackup'; // cópia das colunas substituídas pelas do Dropbox
 const wsName=()=>WORKSPACES.find(w=>w.id===WS).name;
 const freshData=()=>WS==='pessoal'?seed():{lines:[],columns:seed().columns};
+let seen='';      // os dados como esta aba os leu ou gravou pela última vez
+const markSeen=()=>{seen=lsGet(kData())||JSON.stringify(currentData())};
+function storeData(){
+  const s=JSON.stringify(currentData());lsSet(kData(),s);
+  if(lsGet(kData())===s)seen=s;      // se a gravação falhou, o armazenamento continua como estava
+}
 function save(){
-  lsSet(kData(),JSON.stringify(currentData()));lsSet(kSeed(),'0');
+  mergeStored();
+  let old=null;try{old=JSON.parse(lsGet(kData())||'null')}catch(e){}
+  if(colsKey(old&&old.columns||seed().columns)!==colsKey(columns))lsSet(kColMod(),String(Date.now()));
+  storeData();lsSet(kSeed(),'0');
   dbx.markDirty();
 }
 
@@ -520,10 +534,56 @@ function merge3(base,local,remote){
   for(const l of [...remote,...local]){const n=left.get(l)||0;if(n>0){out.push(l);left.set(l,n-1)}}
   return out;
 }
+/* Quem vence na sincronização das colunas. base/local/remote são colsKey():
+   base = o que foi sincronizado por último (null = nunca); remote = null quando não há arquivo. */
+function colDecide(base,local,localMod,remote,remoteMod,isDefault){
+  if(remote===null)return{act:base===null&&isDefault?'none':'send'};
+  if(local===remote)return{act:'same'};
+  if(base===null)return{act:'take',backup:!isDefault};            // 1ª vez: o Dropbox vence
+  const here=local!==base,there=remote!==base;
+  if(here&&there)return remoteMod>localMod?{act:'take',backup:true}:{act:'send'};   // vence a mais recente
+  return{act:here?'send':'take'};
+}
+function showColumns(cols){
+  columns=cols.map(normCol);confirmPending=null;
+  focusCol=Math.max(0,Math.min(focusCol,columns.length-1));selIdx=[];selUid=[];marked.clear();
+  colsEl.innerHTML='';render();
+  if(mobile)scrollToCol(focusCol,true);
+}
+function useColumns(cols){           // troca e grava as colunas sem contar como alteração feita aqui
+  showColumns(cols);storeData();
+}
+const colBackup=()=>{try{const b=JSON.parse(lsGet(kColBackup())||'null');return b&&b.columns&&b.columns.length?b:null}catch(e){return null}};
+const keepBackup=()=>lsSet(kColBackup(),JSON.stringify({date:Date.now(),columns}));
+function restoreColumns(){           // troca as atuais pela cópia; as atuais viram a nova cópia
+  mergeStored();
+  const b=colBackup();if(!b)return;
+  keepBackup();useColumns(b.columns);
+  lsSet(kColMod(),String(Date.now()));dbx.markDirty();
+}
 const linesOf=text=>text.split(/\r?\n/).filter(l=>l.trim());
-function setLines(lines){            // troca as tarefas preservando uids (e a seleção) das linhas iguais
-  const pool=new Map();items.forEach(i=>{if(!pool.has(i.raw))pool.set(i.raw,[]);pool.get(i.raw).push(i.uid)});
-  items=lines.map(r=>{const it=mk(r),l=pool.get(r);if(l&&l.length)it.uid=l.shift();return it});
+function setLines(lines){            // troca as tarefas mantendo o mesmo objeto (e a seleção) das linhas iguais
+  const pool=new Map();items.forEach(i=>{if(!pool.has(i.raw))pool.set(i.raw,[]);pool.get(i.raw).push(i)});
+  items=lines.map(r=>{const l=pool.get(r);return l&&l.length?l.shift():mk(r)});
+}
+/* As abas do mesmo navegador dividem o armazenamento, mas cada uma tem sua cópia na memória. Antes de gravar
+   ou sincronizar, incorpora o que outra aba gravou (merge de 3 vias com o que esta aba viu por último). */
+function mergeStored(){
+  const raw=lsGet(kData());if(raw===null||raw===seen)return;
+  let d,b;try{d=JSON.parse(raw);b=JSON.parse(seen)}catch(e){return}
+  if(!d||!Array.isArray(d.lines))return;
+  seen=raw;
+  const filled=a=>(a||[]).filter(l=>l.trim()),before=filled(b.lines),theirs=filled(d.lines);
+  let changed=false;
+  if(theirs.join('\n')!==before.join('\n')){
+    const mine=items.map(i=>i.raw),lines=merge3(before,mine,theirs);
+    if(lines.join('\n')!==mine.join('\n')){
+      setLines(lines);undoStack=[];confirmPending=null;changed=true;   // desfazer apagaria o que veio da outra aba
+    }
+  }
+  // colunas: valem as da outra aba, a não ser que esta também as tenha mudado
+  if(d.columns&&d.columns.length&&colsKey(columns)===colsKey(b.columns||[])&&colsKey(d.columns)!==colsKey(columns))showColumns(d.columns);
+  else if(changed)render();
 }
 
 const dbx=(()=>{
@@ -594,44 +654,80 @@ const dbx=(()=>{
     if(r.status===401&&!retry)return api(url,init,true);
     return r;
   }
-  async function download(){
-    const r=await api('https://content.dropboxapi.com/2/files/download',{method:'POST',headers:{'Dropbox-API-Arg':JSON.stringify({path:cfg.path})}});
+  const apiArg=o=>JSON.stringify(o).replace(/[\u007f-\uffff]/g,c=>'\\u'+('0000'+c.charCodeAt(0).toString(16)).slice(-4));
+  async function download(path){
+    const r=await api('https://content.dropboxapi.com/2/files/download',{method:'POST',headers:{'Dropbox-API-Arg':apiArg({path:path||cfg.path})}});
     if(r.status===409){const t=await r.text();if(/not_found/.test(t))return null;throw new Error(t)}
     if(!r.ok)throw new Error('download HTTP '+r.status);
     const text=await r.text();let rev='';
     try{rev=JSON.parse(r.headers.get('dropbox-api-result')||'{}').rev||''}catch(e){}
     return{text,rev};
   }
-  async function upload(text,rev){
-    const arg={path:cfg.path,mode:rev?{'.tag':'update',update:rev}:'overwrite',mute:true};
+  async function upload(text,rev,path,noRev){
+    path=path||cfg.path;
+    const arg={path,mode:rev?{'.tag':'update',update:rev}:noRev||'overwrite',mute:true};
     const r=await api('https://content.dropboxapi.com/2/files/upload',{method:'POST',
-      headers:{'Dropbox-API-Arg':JSON.stringify(arg).replace(/[\u007f-\uffff]/g,c=>'\\u'+('0000'+c.charCodeAt(0).toString(16)).slice(-4)),'Content-Type':'application/octet-stream'},body:text});
+      headers:{'Dropbox-API-Arg':apiArg(arg),'Content-Type':'application/octet-stream'},body:text});
     if(!r.ok)throw new Error('upload HTTP '+r.status+' '+(await r.text()).slice(0,200));
     const j=await r.json();
-    if(j.path_display&&j.path_display.toLowerCase()!==cfg.path.toLowerCase())
+    if(j.path_display&&j.path_display.toLowerCase()!==path.toLowerCase())
       throw new Error('conflito: o Dropbox salvou uma cópia em '+j.path_display);
   }
+  /* colunas: um arquivo por contexto ao lado das tarefas (/todo.colunas.json) */
+  async function syncColumns(){
+    const path=cfg.path.replace(/\.[^./]*$/,'')+'.colunas.json',rem=await download(path);
+    mergeStored();
+    let remote=null,rmod=0;
+    if(rem){
+      let j=null;try{j=JSON.parse(rem.text)}catch(e){}
+      if(!j||!Array.isArray(j.columns)||!j.columns.length||!j.columns.every(c=>c&&typeof c==='object'))
+        throw new Error('arquivo de colunas inválido: '+path);
+      remote=colsKey(j.columns);rmod=+j.mod||0;
+    }
+    let base=null;try{const b=JSON.parse(lsGet(kColBase())||'null');if(b&&b.path===path)base=b.cols}catch(e){}
+    const local=colsKey(columns);
+    const d=colDecide(base,local,+lsGet(kColMod())||0,remote,rmod,local===colsKey(seed().columns));
+    if(d.act==='none')return;
+    if(d.act==='take'){
+      if(isSheet()||confirmPending)return;      // não trocar as colunas sob uma janela aberta: fica para a próxima
+      if(d.backup)keepBackup();
+      useColumns(JSON.parse(remote));lsSet(kColMod(),String(rmod));
+      toast('colunas atualizadas do Dropbox'+(d.backup?' (as anteriores estão em Configurações)':''));
+    }else if(d.act==='send'){
+      const mod=+lsGet(kColMod())||Date.now();
+      await upload(JSON.stringify({v:1,mod,columns:JSON.parse(local)},null,1),rem&&rem.rev,path,'add');
+      if(!+lsGet(kColMod()))lsSet(kColMod(),String(mod));
+    }
+    lsSet(kColBase(),JSON.stringify({path,cols:d.act==='take'?remote:local}));
+  }
 
+  /* uma aba por vez sincroniza cada contexto */
+  const exclusive=f=>navigator.locks?navigator.locks.request('prafazer-sync'+sfx(),f):f();
+  async function syncNow(){
+    const rem=await download();
+    mergeStored();                                // daqui até gravar, sem esperas: dados e base coerentes
+    const remote=rem?linesOf(rem.text):[];
+    if(rem)cfg.eol=/\r\n/.test(rem.text)?'\r\n':'\n';
+    let base=null;try{base=JSON.parse(lsGet(kBase())||'null')}catch(e){}
+    const local=items.map(i=>i.raw);
+    let merged;
+    if(rem&&base==null&&lsGet(kSeed())==='1')merged=remote;           // primeira conexão: só havia o exemplo
+    else merged=merge3(base||[],local,remote);
+    if(merged.join('\n')!==local.join('\n')){setLines(merged);storeData();render()}
+    if(!rem||merged.join('\n')!==remote.join('\n'))
+      await upload(merged.join(cfg.eol)+(merged.length?cfg.eol:''),rem&&rem.rev);
+    lsSet(kBase(),JSON.stringify(merged));lsSet(kSeed(),'0');
+    if(typeof Notas!=='undefined')Notas.sync();
+    await syncColumns();
+    cfg.last=Date.now();persist();state='ok';errMsg='';
+  }
   async function sync(){
     if(!connected())return paint();
     if(!navigator.onLine){return paint()}
     if(syncing){again=true;return}
     syncing=true;state='sync';paint();
     try{
-      const rem=await download();
-      const remote=rem?linesOf(rem.text):[];
-      if(rem)cfg.eol=/\r\n/.test(rem.text)?'\r\n':'\n';
-      let base=null;try{base=JSON.parse(lsGet(kBase())||'null')}catch(e){}
-      const local=items.map(i=>i.raw);
-      let merged;
-      if(rem&&base==null&&lsGet(kSeed())==='1')merged=remote;           // primeira conexão: só havia o exemplo
-      else merged=merge3(base||[],local,remote);
-      if(merged.join('\n')!==local.join('\n')){setLines(merged);lsSet(kData(),JSON.stringify(currentData()));render()}
-      if(!rem||merged.join('\n')!==remote.join('\n'))
-        await upload(merged.join(cfg.eol)+(merged.length?cfg.eol:''),rem&&rem.rev);
-      lsSet(kBase(),JSON.stringify(merged));lsSet(kSeed(),'0');
-      cfg.last=Date.now();persist();state='ok';errMsg='';
-      if(typeof Notas!=='undefined')Notas.sync();
+      await exclusive(syncNow);
     }catch(e){state='err';errMsg=String(e.message||e);console.warn(e)}
     syncing=false;paint();
     if(again){again=false;sync()}
@@ -645,7 +741,7 @@ const dbx=(()=>{
     document.addEventListener('visibilitychange',()=>{if(!document.hidden)sync()});
     setInterval(()=>{if(!document.hidden)sync()},60000);
   }
-  function disconnect(){cfg.refresh=cfg.token='';cfg.exp=0;persist();state='off';errMsg='';paint()}
+  function disconnect(){try{localStorage.removeItem(kColBase())}catch(e){}cfg.refresh=cfg.token='';cfg.exp=0;persist();state='off';errMsg='';paint()}
   const busy=()=>syncing;
   async function flush(){                            // antes de trocar de contexto: tenta enviar o que falta
     clearTimeout(timer);
@@ -850,7 +946,11 @@ function postpone(list,pattern,strict){
 }
 function editTask(it,v){
   v=normalizeInput((v||'').trim());if(!v||v===it.raw)return;
-  snapshot();it.raw=v;it.t=parse(v);commit();done('tarefa editada');
+  snapshot();
+  if(!items.includes(it)){          // mudou ou saiu em outra aba/aparelho enquanto se editava: nada se perde
+    items.push(mk(v));commit();done('a tarefa mudou em outro lugar: sua edição entrou como nova');return;
+  }
+  it.raw=v;it.t=parse(v);commit();done('tarefa editada');
 }
 function addTask(text){
   text=normalizeInput((text||'').trim());if(!text)return;
@@ -1153,7 +1253,7 @@ async function switchWorkspace(id){
   let d=null;try{d=JSON.parse(lsGet(kData())||'null')}catch(e){}
   const fresh=!(d&&Array.isArray(d.lines));
   focusCol=0;undoStack=[];lastAction=null;confirmPending=null;buf='';showKeys();
-  applyData(fresh?freshData():d);
+  applyData(fresh?freshData():d);markSeen();
   if(fresh)lsSet(kSeed(),'1');
   applyTheme(curTheme());dbx.load();colsEl.innerHTML='';
   commit(null,true);dbx.paint();dbx.sync();
@@ -1221,9 +1321,10 @@ function themePicker(cur){   // dropdown de família + [Claro] [Escuro], estes s
 }
 const themeOf=(fam,mode)=>THEMES.find(x=>x.fam===fam&&x.mode===mode)||THEMES.find(x=>x.fam===fam);   // mantém o modo ao trocar de família
 function showSettings(){
-  const cur=curTheme();
-  openSheet(`<div class="help" style="margin-bottom:12px">Só as tarefas (todo.txt / trabalho.txt) e as notas (pasta no Dropbox) são sincronizadas. Tema, número de colunas, tamanho da letra e as colunas (títulos, filtros, ordenação, agrupamento) ficam só neste aparelho e navegador. O PWA instalado e o navegador também têm configurações separadas.</div>
+  const cur=curTheme(),bk=colBackup();
+  openSheet(`<div class="help" style="margin-bottom:12px">As tarefas (todo.txt / trabalho.txt), as notas e as colunas (títulos, filtros, ordenação, agrupamento e posição) são sincronizadas pelo Dropbox. Tema, número de colunas na tela e tamanho da letra ficam só neste aparelho e navegador. O PWA instalado e o navegador também têm configurações separadas.</div>
   <h3>Tema</h3>${themePicker(cur)}
+  ${bk?`<h3 style="margin-top:18px">Colunas anteriores</h3><div class="help" style="margin-bottom:6px">Cópia de ${new Date(bk.date).toLocaleString('pt-BR')}: ${esc(bk.columns.map(c=>c.title).join(' · '))}</div><button class="btn sm" id="col-restore">Restaurar colunas anteriores</button>`:''}
   <h3 style="margin-top:18px">Colunas na tela (computador)</h3>
   <div class="chips">${NCOLS.map(n=>`<button class="btn sm${n===curCols()?' pri1':''}" data-nc="${n}">${n}</button>`).join('')}</div>
   <div class="help" style="margin-top:6px">Quantas colunas cabem na largura da janela. Colunas além desse número rolam para o lado. Não vale no celular, que mostra uma por vez.</div>
@@ -1234,6 +1335,7 @@ function showSettings(){
   <div class="btns"><button class="btn" data-close>Fechar</button></div>`);
   sheet.querySelectorAll('[data-th]').forEach(b=>b.onclick=()=>{applyTheme(b.dataset.th);showSettings()});
   $('#th-fam').onchange=e=>{const m=(THEMES.find(x=>x.id===curTheme())||THEMES[0]).mode;applyTheme(themeOf(e.target.value,m).id);showSettings();$('#th-fam').focus()};
+  if(bk)$('#col-restore').onclick=()=>{restoreColumns();showSettings();toast('colunas restauradas')};
   sheet.querySelectorAll('[data-nc]').forEach(b=>b.onclick=()=>{applyCols(+b.dataset.nc);showSettings()});
   sheet.querySelectorAll('[data-fs]').forEach(b=>b.onclick=()=>{applyFs(+b.dataset.fs);showSettings()});
   diagInfo().then(h=>{const d=$('#diag');if(d)d.innerHTML=h});
@@ -1347,7 +1449,7 @@ window.addEventListener('resize',()=>{if(mobile)scrollToCol(focusCol,true)});
 /* ====================== início ====================== */
 let initial=null;try{initial=JSON.parse(localStorage.getItem(kData())||'null')}catch(e){}
 const applyInitialSeed=!(initial&&Array.isArray(initial.lines));
-applyData(applyInitialSeed?freshData():initial);
+applyData(applyInitialSeed?freshData():initial);markSeen();
 applyTheme(curTheme());applyCols(curCols());applyFs(curFs());
 applyLayout();
 colsEl.focus({preventScroll:true});
@@ -1355,6 +1457,9 @@ if(applyInitialSeed)lsSet(kSeed(),'1');
 const urlq=new URLSearchParams(location.search);
 const qAdd=urlq.get('add'),qQuick=urlq.get('quick'),qShare=['title','text','url'].map(k=>urlq.get(k)).filter(Boolean).join(' ');
 if(qAdd||qQuick||qShare)history.replaceState(null,'',location.pathname);
+/* outra aba gravou algo: mostrar aqui também (focus/pageshow cobrem uma aba que ficou congelada) */
+addEventListener('storage',e=>{if(e.key===kData())mergeStored()});
+addEventListener('focus',mergeStored);addEventListener('pageshow',mergeStored);
 dbx.init();
 if(qAdd)addTask(qAdd);
 else if(qQuick||qShare)setTimeout(()=>{mobile?addSheet(qShare||undefined):promptText('add>',qShare||prefill(),addTask,'Nova tarefa')},150);

@@ -128,6 +128,29 @@ const Editor=(()=>{
     return Math.min(p,b.length-j);
   }
 
+  /* rolagem que mostra a linha do cursor (topo y, altura h); a atual, se ela já aparece */
+  function scrollFor(y,h,pad,top,view){
+    if(y+h>top+view)return y+h+pad-view;
+    if(y<top)return Math.max(0,y-pad);
+    return top;
+  }
+  /* Alguns navegadores não rolam o textarea até a linha recém-criada. A posição do cursor é
+     medida num elemento-espelho com a mesma fonte, largura e quebra de linha. */
+  const MIRROR=['fontFamily','fontSize','fontWeight','fontStyle','letterSpacing','wordSpacing','lineHeight','tabSize','textIndent','paddingTop','paddingRight','paddingBottom','paddingLeft'];
+  function showCaret(ta){
+    if(!ta.clientHeight||ta.selectionStart!==ta.selectionEnd)return;
+    const cs=getComputedStyle(ta),box=document.createElement('div'),mark=document.createElement('span');
+    MIRROR.forEach(p=>box.style[p]=cs[p]);
+    Object.assign(box.style,{position:'absolute',visibility:'hidden',top:'0',left:'-9999px',boxSizing:'border-box',width:ta.clientWidth+'px',whiteSpace:'pre-wrap',overflowWrap:'break-word'});
+    box.textContent=ta.value.slice(0,ta.selectionEnd);mark.textContent='\u200b';box.appendChild(mark);
+    document.body.appendChild(box);
+    const h=parseFloat(cs.lineHeight)||mark.offsetHeight,y=mark.offsetTop-(h-mark.offsetHeight)/2;
+    box.remove();
+    const top=scrollFor(y,h,parseFloat(cs.paddingBottom)||0,ta.scrollTop,ta.clientHeight);
+    if(top!==ta.scrollTop)ta.scrollTop=top;
+  }
+  const showCaretSoon=ta=>requestAnimationFrame(()=>showCaret(ta));   // depois da rolagem do próprio navegador
+
   /* aplica pelo execCommand para o Ctrl+Z continuar funcionando */
   function apply(ta,r){
     if(!r)return;
@@ -139,6 +162,7 @@ const Editor=(()=>{
       if(!ok||ta.value!==want){ta.value=want;ta.dispatchEvent(new Event('input',{bubbles:true}))}
     }
     ta.setSelectionRange(r.selStart,r.selEnd);
+    if(r.text.indexOf('\n')>=0)showCaretSoon(ta);
   }
 
   function attach(ta){
@@ -160,12 +184,15 @@ const Editor=(()=>{
       else if((!mod&&!ev.altKey)||altgr){r=wrap(v,s,e,k);if(r)ev.preventDefault()}
       apply(ta,r);
     });
+    ta.addEventListener('input',ev=>{
+      if(ev.inputType==='insertLineBreak'||ev.inputType==='insertParagraph')showCaretSoon(ta);
+    });
     ta.addEventListener('paste',ev=>{
       const r=paste(ta.value,ta.selectionStart,ta.selectionEnd,ev.clipboardData&&ev.clipboardData.getData('text/plain'));
       if(r){ev.preventDefault();apply(ta,r)}
     });
   }
 
-  return{tab,enter,format,link,wrap,paste,move,duplicate,toggleBox,mapPos,apply,attach};
+  return{tab,enter,format,link,wrap,paste,move,duplicate,toggleBox,mapPos,scrollFor,showCaret,apply,attach};
 })();
 if(typeof module!=='undefined')module.exports=Editor;
