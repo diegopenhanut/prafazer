@@ -404,20 +404,26 @@ function tokPred(tok){
   if((m=low.match(/^([a-z_]+):(.+)$/))){const k=m[1],v=m[2];return t=>(t.tags[k]||'').toLowerCase()===v;}
   return t=>t.raw.toLowerCase().includes(low);
 }
+// "|" separa alternativas (OU); dentro de cada uma os termos são E. done/all valem para o filtro todo.
+const filterGroups=expr=>(expr||'').split('|').map(g=>g.trim().split(/\s+/).filter(Boolean)).filter(g=>g.length);
 function compileFilter(expr){
-  let mode='open';const preds=[];
-  for(let tok of (expr||'').trim().split(/\s+/).filter(Boolean)){
-    const low=tok.toLowerCase();
-    if(low==='done'||low==='x'){mode='done';continue}
-    if(low==='all'||low==='tudo'){mode='all';continue}
-    let neg=false;if(tok.length>1&&tok[0]==='-'){neg=true;tok=tok.slice(1)}
-    const p=tokPred(tok);preds.push(neg?t=>!p(t):p);
+  let mode='open';const groups=[];
+  for(const g of filterGroups(expr)){
+    const preds=[];
+    for(let tok of g){
+      const low=tok.toLowerCase();
+      if(low==='done'||low==='x'){mode='done';continue}
+      if(low==='all'||low==='tudo'){mode='all';continue}
+      let neg=false;if(tok.length>1&&tok[0]==='-'){neg=true;tok=tok.slice(1)}
+      const p=tokPred(tok);preds.push(neg?t=>!p(t):p);
+    }
+    groups.push(preds);
   }
   return t=>{
     if(mode==='open'&&t.done)return false;
     if(mode==='done'&&!t.done)return false;
     if(mode==='open'&&t.start&&t.start>today())return false;
-    return preds.every(p=>p(t));
+    return !groups.length||groups.some(ps=>ps.every(p=>p(t)));
   };
 }
 const nulls=(x,y)=>x==null&&y==null?0:x==null?1:y==null?-1:x<y?-1:x>y?1:0;
@@ -970,7 +976,9 @@ function undo(){
 }
 function prefill(){
   const c=columns[focusCol];if(!c)return '';
-  const toks=(c.filter||'').split(/\s+/).filter(t=>/^[+@]\S+/.test(t));
+  // com "|", herda só os +projeto/@contexto presentes em todas as alternativas
+  const gs=filterGroups(c.filter).map(g=>g.filter(t=>/^[+@]\S+/.test(t)));
+  const toks=gs.length?gs[0].filter(t=>gs.every(g=>g.includes(t))):[];
   return toks.length?' '+toks.join(' '):'';
 }
 
@@ -1062,7 +1070,7 @@ function openColSheet(idx){
   <label>Ordenação</label><input type="text" id="cf-s" value="${esc(c.sort)}" placeholder="pri,due,text">
   <label>Agrupar por</label><select id="cf-g">${Object.keys(GROUPS).map(k=>`<option value="${k}"${(c.group||'')===k?' selected':''}>${GROUPS[k]}</option>`).join('')}</select>
   <div class="help" style="margin-top:10px">
-  <b>Filtro</b> (todos os termos precisam bater): <code>+projeto</code> <code>@contexto</code> <code>palavra</code> <code>-termo</code> (negação) <code>(A)</code> <code>pri:&lt;C</code> <code>due</code> <code>due:today</code> <code>due:overdue</code> <code>due:&lt;=7</code> (dias a partir de hoje) <code>chave:valor</code> · <code>done</code> só concluídas · <code>all</code> abertas + concluídas. Tarefas com <code>t:</code> futuro ficam ocultas.<br>
+  <b>Filtro</b> (todos os termos precisam bater; <code>|</code> separa alternativas, OU: <code>pri:&lt;C | due:&lt;=0</code>):<code>+projeto</code> <code>@contexto</code> <code>palavra</code> <code>-termo</code> (negação) <code>(A)</code> <code>pri:&lt;C</code> <code>due</code> <code>due:today</code> <code>due:overdue</code> <code>due:&lt;=7</code> (dias a partir de hoje) <code>chave:valor</code> · <code>done</code> só concluídas · <code>all</code> abertas + concluídas. Tarefas com <code>t:</code> futuro ficam ocultas.<br>
   <b>Ordenação</b>: lista separada por vírgula de <code>pri</code> <code>due</code> <code>created</code> <code>completed</code> <code>text</code> <code>project</code> <code>context</code> <code>id</code>, com <code>desc:</code> para inverter.<br><b>Agrupar</b>: divide a coluna em blocos com cabeçalho (projeto, contexto, prioridade ou vencimento); a tarefa aparece no bloco do seu primeiro <code>+projeto</code>/<code>@contexto</code>.</div>
   <div class="btns"><button class="btn pri1" id="cf-ok">Salvar</button><button class="btn" data-close>Cancelar</button>
   ${idx!=null?`<span style="flex:1"></span><button class="btn sm" id="cf-l">◀</button><button class="btn sm" id="cf-r">▶</button><button class="btn sm" id="cf-y">Duplicar</button><button class="btn sm danger" id="cf-d">Excluir</button>`:''}</div>`);
