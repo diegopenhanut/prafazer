@@ -360,6 +360,7 @@ const esc=s=>s.replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&q
 const isDate=s=>/^\d{4}-\d{2}-\d{2}$/.test(s||'');
 
 /* ====================== todo.txt ====================== */
+const TAGRE=/^([+@])(\S*?[^\s.,;:!?])[.,;:!?]*$/;   // pontuação final não faz parte da etiqueta (@ti. → ti)
 function parse(raw){
   let s=raw.trim(),m;const t={raw,done:false,cdate:null,pri:null,created:null};
   if((m=s.match(/^x (\d{4}-\d{2}-\d{2} )?/))){t.done=true;if(m[1])t.cdate=m[1].trim();s=s.slice(m[0].length);}
@@ -367,8 +368,7 @@ function parse(raw){
   if((m=s.match(/^(\d{4}-\d{2}-\d{2}) /))){t.created=m[1];s=s.slice(m[0].length);}
   t.text=s;t.projects=[];t.contexts=[];t.tags={};
   for(const w of s.split(/\s+/)){
-    if(/^\+\S+/.test(w))t.projects.push(w.slice(1).toLowerCase());
-    else if(/^@\S+/.test(w))t.contexts.push(w.slice(1).toLowerCase());
+    if((m=w.match(TAGRE))){(m[1]==='+'?t.projects:t.contexts).push(m[2].toLowerCase());continue}
     else if((m=w.match(/^([A-Za-z_]+):([^\s:\/]\S*)$/)))t.tags[m[1].toLowerCase()]=m[2];
   }
   if(t.done&&!t.pri&&/^[A-Za-z]$/.test(t.tags.pri||''))t.pri=t.tags.pri.toUpperCase();
@@ -406,6 +406,11 @@ function tokPred(tok){
 }
 // "|" separa alternativas (OU); dentro de cada uma os termos são E. done/all valem para o filtro todo.
 const filterGroups=expr=>(expr||'').split('|').map(g=>g.trim().split(/\s+/).filter(Boolean)).filter(g=>g.length);
+// +projeto/@contexto exigidos por todas as alternativas do filtro (sem negação)
+function requiredTags(expr){
+  const gs=filterGroups(expr).map(g=>g.filter(t=>/^[+@]\S+/.test(t)));
+  return gs.length?gs[0].filter(t=>gs.every(g=>g.includes(t))):[];
+}
 function compileFilter(expr){
   let mode='open';const groups=[];
   for(const g of filterGroups(expr)){
@@ -441,9 +446,10 @@ function cmpKey(a,b,k){
     default:return nulls(A.tags[k],B.tags[k]);
   }
 }
+const SORTPT={projeto:'project',contexto:'context',prioridade:'pri',texto:'text',criada:'created',concluida:'completed','concluída':'completed',vencimento:'due'};
 function compileSort(expr){
   const keys=(expr&&expr.trim()?expr:'pri,due,text').split(',').map(s=>s.trim().toLowerCase()).filter(Boolean).map(k=>{
-    let desc=false;if(k.startsWith('desc:')){desc=true;k=k.slice(5)}else if(k.startsWith('asc:'))k=k.slice(4);return{k,desc};});
+    let desc=false;if(k.startsWith('desc:')){desc=true;k=k.slice(5)}else if(k.startsWith('asc:'))k=k.slice(4);return{k:SORTPT[k]||k,desc};});
   return (a,b)=>{for(const{k,desc}of keys){const r=cmpKey(a,b,k);if(r)return desc?-r:r}return a.idx-b.idx};
 }
 
@@ -785,9 +791,11 @@ const colsEl=$('#cols'),tabsEl=$('#tabs');
 let mobile=false;
 const GROUPS={'':'nenhum',project:'projeto',context:'contexto',priority:'prioridade',due:'vencimento'};
 const GEMPTY={project:'sem projeto',context:'sem contexto',priority:'sem prioridade',due:'sem vencimento'};
-function groupKey(t,g){   // uma tarefa entra só no primeiro projeto/contexto (mantém a seleção sem ambiguidade)
-  if(g==='project')return t.projects[0]||'';
-  if(g==='context')return t.contexts[0]||'';
+function groupKey(t,g,skip){   // uma tarefa entra só no primeiro projeto/contexto (mantém a seleção sem ambiguidade),
+  // pulando os que o filtro da coluna já exige (numa coluna @aguardando, agrupa por @pessoa)
+  const first=(arr,sign)=>(skip&&arr.find(x=>!skip.has(sign+x)))||arr[0]||'';
+  if(g==='project')return first(t.projects,'+');
+  if(g==='context')return first(t.contexts,'@');
   if(g==='priority')return t.pri||'';
   if(g==='due')return t.due||'';
   return '';
@@ -803,7 +811,8 @@ function compute(){
     try{s=compileSort(c.sort)}catch(e){s=(a,b)=>a.idx-b.idx}
     let v=items.filter(i=>f(i.t)).sort(s);
     if(c.group){   // ordena por grupo (vazio por último); dentro do grupo vale a ordenação da coluna
-      v=v.map((it,n)=>({it,n,k:groupKey(it.t,c.group)}));
+      const skip=new Set(requiredTags(c.filter).map(x=>x.toLowerCase()));
+      v=v.map((it,n)=>({it,n,k:groupKey(it.t,c.group,skip)}));
       v.sort((a,b)=>a.k===b.k?a.n-b.n:!a.k?1:!b.k?-1:a.k<b.k?-1:1);
       const cnt={};v.forEach(x=>cnt[x.k]=(cnt[x.k]||0)+1);
       const gm=new Map();v.forEach((x,n)=>{if(n===0||v[n-1].k!==x.k)gm.set(x.it.uid,{k:x.k,n:cnt[x.k]})});
@@ -976,9 +985,7 @@ function undo(){
 }
 function prefill(){
   const c=columns[focusCol];if(!c)return '';
-  // com "|", herda só os +projeto/@contexto presentes em todas as alternativas
-  const gs=filterGroups(c.filter).map(g=>g.filter(t=>/^[+@]\S+/.test(t)));
-  const toks=gs.length?gs[0].filter(t=>gs.every(g=>g.includes(t))):[];
+  const toks=requiredTags(c.filter);
   return toks.length?' '+toks.join(' '):'';
 }
 
@@ -1071,7 +1078,7 @@ function openColSheet(idx){
   <label>Agrupar por</label><select id="cf-g">${Object.keys(GROUPS).map(k=>`<option value="${k}"${(c.group||'')===k?' selected':''}>${GROUPS[k]}</option>`).join('')}</select>
   <div class="help" style="margin-top:10px">
   <b>Filtro</b> (todos os termos precisam bater; <code>|</code> separa alternativas, OU: <code>pri:&lt;C | due:&lt;=0</code>):<code>+projeto</code> <code>@contexto</code> <code>palavra</code> <code>-termo</code> (negação) <code>(A)</code> <code>pri:&lt;C</code> <code>due</code> <code>due:today</code> <code>due:overdue</code> <code>due:&lt;=7</code> (dias a partir de hoje) <code>chave:valor</code> · <code>done</code> só concluídas · <code>all</code> abertas + concluídas. Tarefas com <code>t:</code> futuro ficam ocultas.<br>
-  <b>Ordenação</b>: lista separada por vírgula de <code>pri</code> <code>due</code> <code>created</code> <code>completed</code> <code>text</code> <code>project</code> <code>context</code> <code>id</code>, com <code>desc:</code> para inverter.<br><b>Agrupar</b>: divide a coluna em blocos com cabeçalho (projeto, contexto, prioridade ou vencimento); a tarefa aparece no bloco do seu primeiro <code>+projeto</code>/<code>@contexto</code>.</div>
+  <b>Ordenação</b>: lista separada por vírgula de <code>pri</code> <code>due</code> <code>created</code> <code>completed</code> <code>text</code> <code>project</code> <code>context</code> <code>id</code> (ou em português: <code>prioridade</code> <code>vencimento</code> <code>criada</code> <code>concluida</code> <code>texto</code> <code>projeto</code> <code>contexto</code>), com <code>desc:</code> para inverter.<br><b>Agrupar</b>: divide a coluna em blocos com cabeçalho (projeto, contexto, prioridade ou vencimento); a tarefa aparece no bloco do seu primeiro <code>+projeto</code>/<code>@contexto</code>, pulando os que o filtro já exige (coluna <code>@aguardando</code> agrupa por <code>@pessoa</code>).</div>
   <div class="btns"><button class="btn pri1" id="cf-ok">Salvar</button><button class="btn" data-close>Cancelar</button>
   ${idx!=null?`<span style="flex:1"></span><button class="btn sm" id="cf-l">◀</button><button class="btn sm" id="cf-r">▶</button><button class="btn sm" id="cf-y">Duplicar</button><button class="btn sm danger" id="cf-d">Excluir</button>`:''}</div>`);
   const t=$('#cf-t');setTimeout(()=>t.focus(),50);
@@ -1127,7 +1134,7 @@ function showHelp(){
 const reEsc=s=>s.replace(/[.*+?^${}()|[\]\\\/]/g,'\\$&');
 const TAGNAME=/^[\p{L}\p{N}_][\p{L}\p{N}_.\-\/]*$/u;
 function renameTagText(text,sign,from,to,dedupe){   // troca "<sign>from" por "<sign>to" (token separado por espaços; aceita "-" de negação)
-  const re=new RegExp('(^|\\s)(-?)'+reEsc(sign+from)+'(?=\\s|$)','gi');
+  const re=new RegExp('(^|\\s)(-?)'+reEsc(sign+from)+'(?=[.,;:!?]*(?:\\s|$))','gi');
   let out=text.replace(re,(m,sp,neg)=>sp+neg+sign+to);
   if(dedupe){const seen=new Set(),k=(sign+to).toLowerCase();
     out=out.split(/(\s+)/).filter(w=>{if(w.toLowerCase()!==k)return true;if(seen.has(k))return false;seen.add(k);return true}).join('').replace(/\s{2,}/g,' ').trim()}
