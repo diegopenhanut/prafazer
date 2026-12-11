@@ -299,7 +299,7 @@ const Notas=(()=>{
 #notas .si .n{color:var(--dim)} #notas .si.p .v{color:var(--proj)} #notas .si.c .v{color:var(--ctx)}
 #notas.noside .ns{display:none}
 #notas .tg.p{color:var(--proj)} #notas .tg.c{color:var(--ctx)} #notas #n-view .tg{cursor:pointer}
-#notas .nl{flex:0 0 320px;display:flex;flex-direction:column;border-right:1px solid var(--line);min-height:0}
+#notas .nl{flex:0 0 320px;min-width:0;display:flex;flex-direction:column;border-right:1px solid var(--line);min-height:0}
 #notas .nl input{margin:8px;padding:7px 9px;background:var(--bg);color:var(--fg);border:1px solid var(--line);border-radius:4px;outline:none;font:inherit}
 #notas .nl input:focus{border-color:var(--accent)}
 #notas #n-list{flex:1;overflow-y:auto}
