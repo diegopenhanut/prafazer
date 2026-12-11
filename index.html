@@ -125,6 +125,21 @@ if(t&&t!=='padrao')document.documentElement.dataset.theme=t}catch(e){}</script>
   --proj:#b4637a; --ctx:#7d669a; --meta:#286983; --link:#b0605c; --over:#a84a66; --today:#b4741a;
   --accent:#907aa9; --onaccent:#ffffff; --marksel:#eed49a; --focusdim:#cecacd; --toast:#f2e9e1; --selout:#9893a5; color-scheme:light;
 }
+
+:root[data-theme="gruvbox"]{
+  --bg:#282828; --panel:#32302f; --head:#3c3836; --line:#504945; --fg:#ebdbb2; --dim:#a89984;
+  --focus:#ebdbb2; --focusfg:#282828; --selbg:#504945; --cur:#3c3836; --markbg:#4b4527; --markfg:#fabd2f;
+  --priA:#8ec07c; --priB:#fabd2f; --priC:#83a598; --priX:#a89984;
+  --proj:#fb4934; --ctx:#d3869b; --meta:#b8bb26; --link:#83a598; --over:#fb4934; --today:#fe8019;
+  --accent:#fe8019; --onaccent:#282828; --marksel:#6b5f2a; --focusdim:#665c54; --toast:#3c3836; --selout:#928374; color-scheme:dark;
+}
+:root[data-theme="gruvbox-light"]{
+  --bg:#fbf1c7; --panel:#f2e5bc; --head:#ebdbb2; --line:#d5c4a1; --fg:#3c3836; --dim:#7c6f64;
+  --focus:#3c3836; --focusfg:#fbf1c7; --selbg:#e3d3a3; --cur:#f2e5bc; --markbg:#f3d98c; --markfg:#8a4b00;
+  --priA:#427b58; --priB:#9a6200; --priC:#076678; --priX:#7c6f64;
+  --proj:#9d0006; --ctx:#8f3f71; --meta:#79740e; --link:#076678; --over:#9d0006; --today:#af3a03;
+  --accent:#af3a03; --onaccent:#fbf1c7; --marksel:#ecd07a; --focusdim:#bdae93; --toast:#ebdbb2; --selout:#928374; color-scheme:light;
+}
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
 /* barra de rolagem fina, nas cores do tema, sem setas nem trilho; mais visível ao passar o mouse */
 ::-webkit-scrollbar{width:8px;height:8px}
@@ -1288,6 +1303,8 @@ const THEMES=[
   {id:'everforest',name:'Everforest',fam:'Everforest',mode:'dark',bg:'#2d353b',sw:['#2d353b','#a7c080','#e67e80']},
   {id:'rose-pine-dawn',name:'Rosé Pine Dawn',fam:'Rosé Pine',mode:'light',bg:'#faf4ed',sw:['#faf4ed','#907aa9','#b4637a']},
   {id:'rose-pine',name:'Rosé Pine',fam:'Rosé Pine',mode:'dark',bg:'#191724',sw:['#191724','#c4a7e7','#eb6f92']},
+  {id:'gruvbox-light',name:'Gruvbox Light',fam:'Gruvbox',mode:'light',bg:'#fbf1c7',sw:['#fbf1c7','#af3a03','#9d0006']},
+  {id:'gruvbox',name:'Gruvbox',fam:'Gruvbox',mode:'dark',bg:'#282828',sw:['#282828','#fe8019','#fb4934']},
   {id:'midnight-blue',name:'Midnight Blue',fam:'Midnight Blue',mode:'dark',bg:'#0b1220',sw:['#0b1220','#4f9dff','#ff7a90']},
   {id:'monokai',name:'Monokai',fam:'Monokai',mode:'dark',bg:'#272822',sw:['#272822','#a6e22e','#f92672']},
   {id:'ubuntu',name:'Ubuntu',fam:'Ubuntu',mode:'dark',bg:'#300a24',sw:['#300a24','#e95420','#ef2929']},
