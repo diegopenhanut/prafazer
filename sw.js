@@ -1,7 +1,9 @@
 /* Service worker: o app inteiro fica no cache e abre sem rede.
-   Troque VERSION a cada publicação para os aparelhos pegarem a versão nova. */
-const VERSION='prafazer-v40';
-const SHELL=['./','index.html','manifest.webmanifest','icon.svg','icon-192.png','icon-512.png','icon-maskable-512.png','apple-touch-icon.png','editor.js','prism.js','notas.js','calendario.js'];
+   Troque a versão em version.js a cada publicação para os aparelhos pegarem a versão nova
+   (o navegador também compara os scripts importados ao procurar atualização). */
+importScripts('version.js');
+const VERSION=self.APP_VERSION;
+const SHELL=['./','index.html','manifest.webmanifest','icon.svg','icon-192.png','icon-512.png','icon-maskable-512.png','apple-touch-icon.png','editor.js','prism.js','notas.js','calendario.js','version.js'];
 
 self.addEventListener('install',e=>{
   e.waitUntil(caches.open(VERSION).then(c=>c.addAll(SHELL)).then(()=>self.skipWaiting()));

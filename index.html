@@ -9,6 +9,7 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="apple-mobile-web-app-title" content="PraFazer">
+<script src="version.js"></script>
 <script>try{var w=localStorage.getItem('topydo-ws'),p=new URLSearchParams(location.search).get('ws');
 if(p==='pessoal'||p==='trabalho')w=p;else if(location.search.indexOf('code=')>=0)w=localStorage.getItem('topydo-auth-ws')||w;
 var t=localStorage.getItem('topydo-theme'+(w==='trabalho'?'-trabalho':''))||(w==='trabalho'?'solarized-light':'padrao');
@@ -1138,7 +1139,9 @@ const isSheet=()=>scrim.classList.contains('on');
 
 function showHelp(){
   const K=(k,d)=>`<tr><td>${k}</td><td>${d}</td></tr>`,S=s=>`<tr class="sec"><td colspan="2">${s}</td></tr>`;
+  const ver=self.APP_VERSION||'?';
   openSheet(`<h3>Ajuda</h3>
+  <div class="help" id="h-ver" style="margin-bottom:8px">Versão ${esc(ver)}</div>
   ${mobile?`<div class="help" style="margin-bottom:8px"><b>No celular:</b> deslize para os lados para trocar de coluna (ou toque nas abas). Toque no círculo para concluir, toque na tarefa para ver as ações, segure para selecionar várias. O botão + adiciona. Toque em “editar” no topo da coluna para mudar filtro/ordenação.</div>`:''}
   <table class="keys">
   ${S('Navegação')}${K('j / ↓ · k / ↑','desce / sobe')}${K('h / ← · l / →','coluna anterior / próxima')}${K('gg · G','primeira / última tarefa')}${K('0 · $','primeira / última coluna')}${K('PgUp · PgDn','página acima / abaixo')}
@@ -1147,6 +1150,11 @@ function showHelp(){
   ${S('Linha de comando ( : )')}${K('add &lt;texto&gt;','adiciona')}${K('do 1 3','conclui')}${K('del 2','exclui')}${K('pri 4 A · depri 4','prioridade')}${K('postpone [-s] 5 1w','adia')}${K('edit 3','edita')}${K('revert','desfaz')}
   ${S('Datas ao digitar')}${K('due:hoje · due:amanhã','também tod / tom')}${K('due:3d · due:2w · due:1m','relativas a hoje')}${K('due:sex · t:mon','próximo dia da semana')}
   </table><div class="btns"><button class="btn" data-close>Fechar</button></div>`);
+  // o service worker já baixou uma versão diferente desta página? (vale depois de recarregar)
+  if(self.caches)caches.keys().then(ks=>{
+    const num=k=>+((k.match(/-v(\d+)$/)||[])[1]||0),nova=ks.find(k=>k.startsWith('prafazer-')&&num(k)>num(ver)),el=document.getElementById('h-ver');
+    if(nova&&el)el.innerHTML+=` · versão ${esc(nova)} já baixada: <b>recarregue a página</b>`;
+  }).catch(()=>{});
 }
 /* ====================== renomear etiquetas ====================== */
 const reEsc=s=>s.replace(/[.*+?^${}()|[\]\\\/]/g,'\\$&');
@@ -1329,6 +1337,7 @@ function applyFs(n){document.documentElement.style.setProperty('--fs',n+'px');ls
 function applyCols(n){document.documentElement.style.setProperty('--ncols',n);lsSet('topydo-ncols',String(n))}
 async function diagInfo(){
   const out=[],ok=(b,t,d)=>out.push(`<tr><td>${b?'✓':'✗'}</td><td>${t}${d?` <span style="color:var(--dim)">${d}</span>`:''}</td></tr>`);
+  ok(true,'Versão '+(self.APP_VERSION||'?'));
   ok(true,'Contexto ativo: '+wsName());
   for(const w of WORKSPACES){
     let c={};try{c=JSON.parse(lsGet('topydo-dropbox'+(w.id==='pessoal'?'':'-'+w.id))||'{}')}catch(e){}
