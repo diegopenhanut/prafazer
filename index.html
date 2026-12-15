@@ -936,9 +936,12 @@ function doTasks(list){
       it.raw=build(t,{done:true,cdate:today(),pri:null,text:t.pri?t.text+' pri:'+t.pri:t.text});
       const m=(t.tags.rec||'').match(/^(\+?)(\d+)([dwmyb])$/);
       if(m){
-        const base=m[1]&&t.due?parseD(t.due):todayD();
-        const nd=addPeriod(base,+m[2],m[3]);let text=setTag(t.text,'due',fmt(nd));
-        if(t.start&&t.due){text=setTag(text,'t',fmt(addDays(parseD(t.start),diffDays(nd,parseD(t.due)))))}
+        // só t: (sem due:) → a próxima avança o t: e continua sem due: (fica oculta até lá)
+        const ref=t.due||t.start,base=m[1]&&ref?parseD(ref):todayD();
+        const nd=addPeriod(base,+m[2],m[3]);let text;
+        if(t.start&&!t.due)text=setTag(t.text,'t',fmt(nd));
+        else{text=setTag(t.text,'due',fmt(nd));
+          if(t.start)text=setTag(text,'t',fmt(addDays(parseD(t.start),diffDays(nd,parseD(t.due)))))}
         add.push((t.pri?`(${t.pri}) `:'')+(t.created?today()+' ':'')+text);
       }
     }
