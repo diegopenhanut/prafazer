@@ -177,6 +177,14 @@ body.m #b-menu{flex:0 0 auto;margin-left:auto;padding:6px 14px;font-size:18px}
 .tbtn{color:var(--dim);font-size:12px;padding:2px 8px;border:1px solid var(--line);border-radius:3px}
 .tbtn:hover{color:var(--fg);border-color:var(--dim)}
 #tabs{display:none}
+#q{width:190px;font:inherit;font-size:12px;padding:2px 8px;border:1px solid var(--line);border-radius:3px;background:var(--bg);color:var(--fg)}
+#q:focus{outline:none;border-color:var(--accent)}
+#b-q,#b-qx{display:none}
+body.m #q{display:none} body.m #b-q{display:inline-block;flex:0 0 auto;padding:6px 10px;font-size:15px}
+body.m.qopen #top>*:not(#q):not(#b-qx){display:none} body.m.qopen #q{display:block;flex:1;width:auto;font-size:16px;padding:6px 10px}
+body.m.qopen #b-qx{display:inline-block;flex:0 0 auto;padding:6px 12px;font-size:15px}
+.col.qcol{order:-1} .col.qcol .col-h .ed{display:none}
+.row .incol{color:var(--dim);font-size:11px;white-space:nowrap;margin-left:6px}
 
 /* ---------- colunas ---------- */
 #cols:focus,#cols:focus-visible{outline:none}
@@ -308,7 +316,10 @@ body.m #sheet textarea{font-size:14px}
   <div class="brand">Pra<span>Fazer</span></div>
   <div id="wsw" role="group" aria-label="Contexto"><button data-ws="pessoal" title="Pessoal" aria-label="Pessoal"><span class="l">Pessoal</span><span class="s">P</span></button><button data-ws="trabalho" title="Trabalho" aria-label="Trabalho"><span class="l">Trabalho</span><span class="s">T</span></button></div>
   <button id="sync" class="tbtn">○ só neste aparelho</button>
+  <input id="q" type="search" placeholder="buscar  /" autocomplete="off" spellcheck="false" aria-label="Buscar tarefas">
+  <button class="tbtn" id="b-qx" aria-label="Fechar busca">✕</button>
   <div class="sp"></div>
+  <button class="tbtn" id="b-q" aria-label="Buscar">🔍</button>
   <button class="tbtn desk" id="b-newcol">+ coluna</button>
   <button class="tbtn desk" id="b-theme">tema</button>
   <button class="tbtn desk" id="b-tags">etiquetas</button>
@@ -459,6 +470,7 @@ function cmpKey(a,b,k){
     case 'project':return nulls(A.projects[0],B.projects[0]);
     case 'context':return nulls(A.contexts[0],B.contexts[0]);
     case 'id':return a.idx-b.idx;
+    case 'done':return (A.done?1:0)-(B.done?1:0);
     default:return nulls(A.tags[k],B.tags[k]);
   }
 }
@@ -472,6 +484,13 @@ function compileSort(expr){
 /* ====================== estado ====================== */
 let items=[],columns=[],views=[],uidc=0;
 let focusCol=0,selIdx=[],selUid=[];
+/* busca: coluna temporária (não salva/sincroniza). Fica no fim de views (índice columns.length) mas aparece primeiro. */
+let query='',qPrev=0,inCols=new Map();
+const qCol=()=>query?{title:'Busca: '+query,filter:'all '+query,sort:'done,pri,due,text',group:''}:null;
+const vcols=()=>query?[...columns,qCol()]:columns;
+const isQ=c=>!!query&&c===columns.length;
+const vis=c=>!query?c:c===columns.length?0:c+1;      // índice lógico → posição na tela
+const logi=v=>!query?v:v===0?columns.length:v-1;     // posição na tela → índice lógico
 let marked=new Set(),undoStack=[],lastAction=null,confirmPending=null;
 const mk=raw=>({uid:++uidc,raw,t:parse(raw),idx:0});
 
@@ -504,8 +523,9 @@ const normCol=c=>({title:c.title||'Coluna',filter:c.filter||'',sort:c.sort||'',g
 const colsKey=cols=>JSON.stringify(cols.map(normCol));
 function applyData(d){
   items=(d.lines||[]).filter(l=>l.trim()).map(mk);
+  const wq=isQ(focusCol);
   columns=(d.columns&&d.columns.length?d.columns:seed().columns).map(normCol);
-  focusCol=Math.min(focusCol,columns.length-1);selIdx=[];selUid=[];marked.clear();
+  focusCol=wq?columns.length:Math.min(focusCol,columns.length-1);selIdx=[];selUid=[];marked.clear();
 }
 const currentData=()=>({v:1,lines:items.map(i=>i.raw),columns});
 
@@ -573,8 +593,9 @@ function colDecide(base,local,localMod,remote,remoteMod,isDefault){
   return{act:here?'send':'take'};
 }
 function showColumns(cols){
+  const wq=isQ(focusCol);
   columns=cols.map(normCol);confirmPending=null;
-  focusCol=Math.max(0,Math.min(focusCol,columns.length-1));selIdx=[];selUid=[];marked.clear();
+  focusCol=wq?columns.length:Math.max(0,Math.min(focusCol,columns.length-1));selIdx=[];selUid=[];marked.clear();
   colsEl.innerHTML='';render();
   if(mobile)scrollToCol(focusCol,true);
 }
@@ -822,7 +843,7 @@ function groupLabel(k,g){
 }
 function compute(){
   items.forEach((it,i)=>it.idx=i);
-  views=columns.map(c=>{
+  views=vcols().map(c=>{
     let f,s;try{f=compileFilter(c.filter)}catch(e){f=()=>true}
     try{s=compileSort(c.sort)}catch(e){s=(a,b)=>a.idx-b.idx}
     let v=items.filter(i=>f(i.t)).sort(s);
@@ -836,6 +857,11 @@ function compute(){
     }
     return v;
   });
+  inCols=new Map();
+  if(query){   // em quais colunas cada resultado da busca aparece
+    const sets=columns.map((_,c)=>new Set(views[c].map(i=>i.uid)));
+    for(const it of views[columns.length])inCols.set(it.uid,columns.filter((_,c)=>sets[c].has(it.uid)).map(c=>c.title));
+  }
   for(const id of [...marked])if(!items.some(i=>i.uid===id))marked.delete(id);
   views.forEach((v,c)=>{
     let i=v.findIndex(x=>x.uid===selUid[c]);
@@ -864,11 +890,15 @@ function rowHTML(it,c,i){
   if(i===selIdx[c])cls.push('sel','cur');
   if(marked.has(it.uid))cls.push('marked');
   if(t.done)cls.push('done');
-  const g=views[c].grp&&views[c].grp.get(it.uid),gh=g?`<div class="grp">${esc(groupLabel(g.k,columns[c].group))} <span>(${g.n})</span></div>`:'';
+  const g=views[c].grp&&views[c].grp.get(it.uid),gh=g?`<div class="grp">${esc(groupLabel(g.k,vcols()[c].group))} <span>(${g.n})</span></div>`:'';
   return gh+`<div class="${cls.join(' ')}" data-c="${c}" data-i="${i}" data-p="${t.pri||''}">`+
     `<button class="chk" aria-label="concluir">${t.done?'✓':''}</button>`+
     `<span class="id">${String(it.idx+1).padStart(3)}</span>`+
-    `<span class="txt">${t.done?'x ':''}${t.pri?`<span class="pri" data-p="${t.pri}">(${t.pri})</span> `:''}${fmtText(t)}${relLabel(t)}</span></div>`;
+    `<span class="txt">${t.done?'x ':''}${t.pri?`<span class="pri" data-p="${t.pri}">(${t.pri})</span> `:''}${fmtText(t)}${relLabel(t)}${isQ(c)?incolHTML(it):''}</span></div>`;
+}
+function incolHTML(it){
+  const l=inCols.get(it.uid)||[];
+  return `<span class="incol">${l.length?'▸ '+esc(l.join(' · ')):'em nenhuma coluna'}</span>`;
 }
 function markWs(){
   document.querySelectorAll('#wsw button').forEach(b=>b.classList.toggle('on',b.dataset.ws===WS));
@@ -876,10 +906,11 @@ function markWs(){
 }
 function render(){
   compute();markWs();
-  if(colsEl.children.length!==columns.length){
-    colsEl.innerHTML=columns.map((_,c)=>`<section class="col" data-c="${c}"><div class="col-h"><span class="t"></span><span class="n"></span><span class="f"></span><button class="ed" title="Editar coluna (E)" aria-label="Editar coluna">✎</button></div><div class="col-b"></div></section>`).join('');
+  const VC=vcols();
+  if(colsEl.children.length!==VC.length){
+    colsEl.innerHTML=VC.map((_,c)=>`<section class="col${isQ(c)?' qcol':''}" data-c="${c}"><div class="col-h"><span class="t"></span><span class="n"></span><span class="f"></span><button class="ed" title="Editar coluna (E)" aria-label="Editar coluna">✎</button></div><div class="col-b"></div></section>`).join('');
   }
-  columns.forEach((col,c)=>{
+  VC.forEach((col,c)=>{
     const el=colsEl.children[c];
     el.classList.toggle('focus',c===focusCol);
     el.querySelector('.t').textContent=col.title;
@@ -888,7 +919,7 @@ function render(){
     const body=el.querySelector('.col-b'),html=views[c].length?views[c].map((it,i)=>rowHTML(it,c,i)).join(''):'<div class="empty">— vazio —</div>';
     if(body._html!==html){const y=body.scrollTop;body.innerHTML=body._html=html;body.scrollTop=y}   // coluna sem mudança não é redesenhada (não perde a rolagem)
   });
-  tabsEl.innerHTML=columns.map((col,c)=>`<button class="tab${c===focusCol?' on':''}" data-c="${c}">${esc(col.title)}<b>${views[c].length}</b></button>`).join('')+`<button class="tab add" data-c="new">+ coluna</button>`;
+  tabsEl.innerHTML=VC.map((_,v)=>{const c=logi(v),col=VC[c];return `<button class="tab${c===focusCol?' on':''}" data-c="${c}">${esc(col.title)}<b>${views[c].length}</b></button>`}).join('')+`<button class="tab add" data-c="new">+ coluna</button>`;
   document.body.classList.toggle('selecting',mobile&&marked.size>0);
   $('#selcnt').textContent=`${marked.size} selecionada${marked.size===1?'':'s'}`;
   scrollSel();
@@ -897,7 +928,7 @@ function scrollSel(){
   const col=colsEl.children[focusCol];if(!col)return;
   if(!mobile)col.scrollIntoView({inline:'nearest',block:'nearest'});
   const r=col.querySelector('.row.sel');if(r&&!mobile)r.scrollIntoView({block:'nearest'});
-  const tab=tabsEl.children[focusCol];if(tab&&mobile)tab.scrollIntoView({inline:'nearest',block:'nearest'});
+  const tab=tabsEl.children[vis(focusCol)];if(tab&&mobile)tab.scrollIntoView({inline:'nearest',block:'nearest'});
 }
 function commit(msg,noSave){render();if(!noSave)save();if(msg)status(msg)}
 
@@ -993,8 +1024,8 @@ function addTask(text){
   if(!/^\d{4}-\d{2}-\d{2} /.test(text))text=today()+' '+text;
   snapshot();const it=mk((pri?`(${pri}) `:'')+text);items.push(it);
   selUid[focusCol]=it.uid;commit();
-  const vis=views[focusCol].some(i=>i.uid===it.uid);
-  done(`tarefa ${items.length} adicionada${vis?'':' (fora do filtro desta coluna)'}`);
+  const shown=views[focusCol].some(i=>i.uid===it.uid);
+  done(`tarefa ${items.length} adicionada${shown?'':' (fora do filtro desta coluna)'}`);
 }
 function undo(){
   const prev=undoStack.pop();if(!prev){status('nada para desfazer');return}
@@ -1003,21 +1034,21 @@ function undo(){
   commit();status('desfeito');
 }
 function prefill(){
-  const c=columns[focusCol];if(!c)return '';
+  const c=columns[focusCol];if(!c||isQ(focusCol))return '';
   const toks=requiredTags(c.filter);
   return toks.length?' '+toks.join(' '):'';
 }
 
 /* ====================== navegação ====================== */
 function setSel(i){const v=views[focusCol]||[];if(!v.length)return;i=Math.max(0,Math.min(i,v.length-1));selIdx[focusCol]=i;selUid[focusCol]=v[i].uid;render()}
-function setCol(c){c=Math.max(0,Math.min(c,columns.length-1));if(c===focusCol)return;focusCol=c;marked.clear();render();if(mobile)scrollToCol(c)}
+function setCol(c){c=Math.max(0,Math.min(c,vcols().length-1));if(c===focusCol)return;focusCol=c;marked.clear();render();if(mobile)scrollToCol(c)}
 const pageSize=()=>{const b=colsEl.children[focusCol]?.querySelector('.col-b'),r=b?.querySelector('.row');return r?Math.max(1,Math.floor(b.clientHeight/r.offsetHeight)-1):10};
 const NAV={
   down:()=>setSel(selIdx[focusCol]+1), up:()=>setSel(selIdx[focusCol]-1),
   home:()=>setSel(0), end:()=>setSel(1e9),
   pgdn:()=>setSel(selIdx[focusCol]+pageSize()), pgup:()=>setSel(selIdx[focusCol]-pageSize()),
-  next:()=>setCol(focusCol+1), prev:()=>setCol(focusCol-1),
-  first:()=>setCol(0), last:()=>setCol(columns.length-1),
+  next:()=>setCol(logi(Math.min(vis(focusCol)+1,vcols().length-1))), prev:()=>setCol(logi(Math.max(vis(focusCol)-1,0))),
+  first:()=>setCol(logi(0)), last:()=>setCol(logi(vcols().length-1)),
 };
 function toggleMark(it){it=it||cur();if(!it)return;marked.has(it.uid)?marked.delete(it.uid):marked.add(it.uid);render()}
 function markAll(){const v=views[focusCol]||[];const all=v.length&&v.every(i=>marked.has(i.uid));v.forEach(i=>all?marked.delete(i.uid):marked.add(i.uid));render()}
@@ -1084,11 +1115,13 @@ const A={
   ps:()=>{const l=targets();if(l.length)promptText(`postpone -s ${l.map(i=>i.idx+1).join(' ')}>`,'1d',v=>postpone(targets().length?targets():l,v,true))},
   cmd:()=>openCmd(':','',runCommand),
   repeat:()=>{if(lastAction)lastAction();else status('nada para repetir')},
-  reset:()=>{marked.clear();buf='';showKeys();render();status('')},
+  reset:()=>{if(!marked.size&&query){closeSearch();return}marked.clear();buf='';showKeys();render();status('')},
 };
 
 /* ====================== colunas ====================== */
+const qGuard=c=>{if(isQ(c)){status('a coluna de busca não é editável (Esc limpa a busca)');return true}return false};
 function openColSheet(idx){
+  if(idx!=null&&qGuard(idx))return;
   const c=idx==null?{title:'',filter:'',sort:'pri,due,text',group:''}:columns[idx];
   openSheet(`<h3>${idx==null?'Nova coluna':'Editar coluna'}</h3>
   <label>Título</label><input type="text" id="cf-t" value="${esc(c.title)}" placeholder="ex.: Trabalho">
@@ -1097,7 +1130,7 @@ function openColSheet(idx){
   <label>Agrupar por</label><select id="cf-g">${Object.keys(GROUPS).map(k=>`<option value="${k}"${(c.group||'')===k?' selected':''}>${GROUPS[k]}</option>`).join('')}</select>
   <div class="help" style="margin-top:10px">
   <b>Filtro</b> (todos os termos precisam bater; <code>|</code> separa alternativas, OU: <code>pri:&lt;C | due:&lt;=0</code>):<code>+projeto</code> <code>@contexto</code> <code>palavra</code> <code>-termo</code> (negação) <code>(A)</code> <code>pri:&lt;C</code> <code>due</code> <code>due:today</code> <code>due:overdue</code> <code>due:&lt;=7</code> (dias a partir de hoje) <code>chave:valor</code> · <code>done</code> só concluídas · <code>all</code> abertas + concluídas. Tarefas com <code>t:</code> futuro ficam ocultas.<br>
-  <b>Ordenação</b>: lista separada por vírgula de <code>pri</code> <code>due</code> <code>created</code> <code>completed</code> <code>text</code> <code>project</code> <code>context</code> <code>id</code> (ou em português: <code>prioridade</code> <code>vencimento</code> <code>criada</code> <code>concluida</code> <code>texto</code> <code>projeto</code> <code>contexto</code>), com <code>desc:</code> para inverter.<br><b>Agrupar</b>: divide a coluna em blocos com cabeçalho (projeto, contexto, prioridade ou vencimento); a tarefa aparece no bloco do seu primeiro <code>+projeto</code>/<code>@contexto</code>, pulando os que o filtro já exige (coluna <code>@aguardando</code> agrupa por <code>@pessoa</code>).</div>
+  <b>Ordenação</b>: lista separada por vírgula de <code>pri</code> <code>due</code> <code>created</code> <code>completed</code> <code>text</code> <code>project</code> <code>context</code> <code>id</code> <code>done</code> (ou em português: <code>prioridade</code> <code>vencimento</code> <code>criada</code> <code>concluida</code> <code>texto</code> <code>projeto</code> <code>contexto</code>), com <code>desc:</code> para inverter.<br><b>Agrupar</b>: divide a coluna em blocos com cabeçalho (projeto, contexto, prioridade ou vencimento); a tarefa aparece no bloco do seu primeiro <code>+projeto</code>/<code>@contexto</code>, pulando os que o filtro já exige (coluna <code>@aguardando</code> agrupa por <code>@pessoa</code>).</div>
   <div class="btns"><button class="btn pri1" id="cf-ok">Salvar</button><button class="btn" data-close>Cancelar</button>
   ${idx!=null?`<span style="flex:1"></span><button class="btn sm" id="cf-l">◀</button><button class="btn sm" id="cf-r">▶</button><button class="btn sm" id="cf-y">Duplicar</button><button class="btn sm danger" id="cf-d">Excluir</button>`:''}</div>`);
   const t=$('#cf-t');setTimeout(()=>t.focus(),50);
@@ -1118,13 +1151,15 @@ function openColSheet(idx){
   }
 }
 function delCol(confirmed){
+  if(qGuard(focusCol))return;
   if(columns.length<=1){status('é preciso manter ao menos uma coluna',true);return}
   const go=()=>{columns.splice(focusCol,1);selIdx.splice(focusCol,1);selUid.splice(focusCol,1);focusCol=Math.min(focusCol,columns.length-1);colsEl.innerHTML='';commit('coluna excluída');if(mobile)scrollToCol(focusCol,true)};
   if(confirmed){go();return}
   status(`excluir a coluna “${columns[focusCol].title}”? [y/n]`,true);confirmPending=ok=>ok?go():status('cancelado');
 }
-function copyCol(){const c={...columns[focusCol],title:columns[focusCol].title+' (cópia)'};columns.splice(focusCol+1,0,c);selIdx.splice(focusCol+1,0,0);selUid.splice(focusCol+1,0,null);focusCol++;colsEl.innerHTML='';commit('coluna duplicada');if(mobile)scrollToCol(focusCol,true)}
+function copyCol(){if(qGuard(focusCol))return;const c={...columns[focusCol],title:columns[focusCol].title+' (cópia)'};columns.splice(focusCol+1,0,c);selIdx.splice(focusCol+1,0,0);selUid.splice(focusCol+1,0,null);focusCol++;colsEl.innerHTML='';commit('coluna duplicada');if(mobile)scrollToCol(focusCol,true)}
 function swapCol(d){
+  if(qGuard(focusCol))return;
   const j=focusCol+d;if(j<0||j>=columns.length)return;
   [columns[focusCol],columns[j]]=[columns[j],columns[focusCol]];[selIdx[focusCol],selIdx[j]]=[selIdx[j],selIdx[focusCol]];[selUid[focusCol],selUid[j]]=[selUid[j],selUid[focusCol]];
   focusCol=j;commit();if(mobile)scrollToCol(focusCol,true);
@@ -1146,7 +1181,7 @@ function showHelp(){
   <table class="keys">
   ${S('Navegação')}${K('j / ↓ · k / ↑','desce / sobe')}${K('h / ← · l / →','coluna anterior / próxima')}${K('gg · G','primeira / última tarefa')}${K('0 · $','primeira / última coluna')}${K('PgUp · PgDn','página acima / abaixo')}
   ${S('Tarefas')}${K('x','concluir / reabrir (respeita rec:)')}${K('d','excluir (confirma com y/n)')}${K('e','editar')}${K('a · n','adicionar (herda +projeto/@contexto do filtro)')}${K('pr + letra','define prioridade (pr- remove)')}${K('pp','adiar a data due: (1d, 2w, 1m, 3b…)')}${K('ps','adiar due: e t: juntos')}${K('m · Enter · Espaço','marcar / desmarcar')}${K('Ctrl+A','marcar tudo na coluna')}${K('o','abrir / criar a nota da tarefa (tag note:)')}${K('s · B','abrir as notas (dentro das notas, s volta às tarefas)')}${K('c','abrir o calendário')}${K('R','renomear etiquetas (+projeto / @contexto)')}${K('u','desfazer')}${K('.','repetir a última ação')}${K('Esc','limpar marcações')}
-  ${S('Colunas')}${K('N','nova coluna')}${K('E','editar coluna')}${K('D','excluir coluna')}${K('Y','duplicar coluna')}${K('H · L','mover coluna para esquerda / direita')}
+  ${S('Busca')}${K('/','buscar tarefas em todas as colunas, inclusive concluídas e ocultas por t: (Enter vai aos resultados · Esc limpa)')}${S('Colunas')}${K('N','nova coluna')}${K('E','editar coluna')}${K('D','excluir coluna')}${K('Y','duplicar coluna')}${K('H · L','mover coluna para esquerda / direita')}
   ${S('Linha de comando ( : )')}${K('add &lt;texto&gt;','adiciona')}${K('do 1 3','conclui')}${K('del 2','exclui')}${K('pri 4 A · depri 4','prioridade')}${K('postpone [-s] 5 1w','adia')}${K('edit 3','edita')}${K('revert','desfaz')}
   ${S('Datas ao digitar')}${K('due:hoje · due:amanhã','também tod / tom')}${K('due:3d · due:2w · due:1m','relativas a hoje')}${K('due:sex · t:mon','próximo dia da semana')}
   </table><div class="btns"><button class="btn" data-close>Fechar</button></div>`);
@@ -1239,7 +1274,7 @@ function showMenu(){
   <button class="btn" id="mn-tg">Etiquetas</button>
   <button class="btn" id="mn-cal">Calendário</button>
   <button class="btn" id="mn-nt">Notas</button>
-  <button class="btn" id="mn-e">Editar coluna “${esc(columns[focusCol].title)}”</button>
+  <button class="btn" id="mn-e">Editar coluna “${esc(vcols()[focusCol].title)}”</button>
   <button class="btn" id="mn-n">Nova coluna</button>
   <button class="btn" id="mn-u">Desfazer última ação</button>
   <button class="btn" id="mn-sy">Sincronizar (Dropbox)</button>
@@ -1293,6 +1328,7 @@ async function switchWorkspace(id){
   WS=id;lsSet('topydo-ws',WS);
   let d=null;try{d=JSON.parse(lsGet(kData())||'null')}catch(e){}
   const fresh=!(d&&Array.isArray(d.lines));
+  query='';qEl.value='';document.body.classList.remove('qopen');
   focusCol=0;undoStack=[];lastAction=null;confirmPending=null;buf='';showKeys();
   applyData(fresh?freshData():d);markSeen();
   if(fresh)lsSet(kSeed(),'1');
@@ -1400,6 +1436,7 @@ const KEYMAP={
   'R':showTags,'W':()=>switchWorkspace(WS==='pessoal'?'trabalho':'pessoal'),
   'N':()=>openColSheet(null),'E':()=>openColSheet(focusCol),'D':()=>delCol(false),'Y':copyCol,
   'H':()=>swapCol(-1),'L':()=>swapCol(1),
+  '/':()=>openSearch(),
 };
 const KEYS=Object.keys(KEYMAP);
 document.addEventListener('keydown',e=>{
@@ -1450,7 +1487,7 @@ colsEl.addEventListener('click',e=>{
 colsEl.addEventListener('dblclick',e=>{if(mobile)return;if(e.target.closest('.row'))A.edit();else{const h=e.target.closest('.col-h');if(h&&!e.target.closest('.ed'))openColSheet(+h.parentElement.dataset.c)}});
 
 /* abas e rolagem horizontal no mobile */
-function scrollToCol(c,instant){const w=colsEl.clientWidth;colsEl.scrollTo({left:c*w,behavior:instant?'auto':'smooth'})}
+function scrollToCol(c,instant){const w=colsEl.clientWidth;colsEl.scrollTo({left:vis(c)*w,behavior:instant?'auto':'smooth'})}
 tabsEl.addEventListener('click',e=>{
   const b=e.target.closest('.tab');if(!b)return;
   if(b.dataset.c==='new'){openColSheet(null);return}
@@ -1460,9 +1497,33 @@ tabsEl.addEventListener('click',e=>{
 let scT;
 colsEl.addEventListener('scroll',()=>{
   if(!mobile)return;clearTimeout(scT);
-  scT=setTimeout(()=>{const c=Math.round(colsEl.scrollLeft/colsEl.clientWidth);if(c!==focusCol&&c>=0&&c<columns.length){focusCol=c;marked.clear();render()}},90);
+  scT=setTimeout(()=>{const v=Math.round(colsEl.scrollLeft/colsEl.clientWidth),c=logi(v);if(c!==focusCol&&v>=0&&v<vcols().length){focusCol=c;marked.clear();render()}},90);
 },{passive:true});
 
+/* ====================== busca ====================== */
+const qEl=$('#q');let qT;
+function setQuery(v){
+  v=(v||'').trim();if(v===query)return;
+  const was=!!query,now=!!v;
+  if(was&&!now&&isQ(focusCol))focusCol=Math.max(0,Math.min(qPrev,columns.length-1));
+  if(!was&&now){qPrev=focusCol;selIdx[columns.length]=0;selUid[columns.length]=null}
+  query=v;
+  if(!was&&now)focusCol=columns.length;
+  if(was!==now){colsEl.innerHTML='';marked.clear()}
+  render();if(mobile)scrollToCol(focusCol,true);
+}
+function openSearch(){if(mobile)document.body.classList.add('qopen');qEl.focus();qEl.select()}
+function closeSearch(){clearTimeout(qT);qEl.value='';setQuery('');document.body.classList.remove('qopen');colsEl.focus({preventScroll:true})}
+qEl.addEventListener('input',()=>{clearTimeout(qT);qT=setTimeout(()=>setQuery(qEl.value),120)});
+qEl.addEventListener('keydown',e=>{
+  if(e.key==='Escape'){e.preventDefault();closeSearch();return}
+  if(e.key==='Enter'||e.key==='ArrowDown'){
+    e.preventDefault();clearTimeout(qT);setQuery(qEl.value);
+    if(query&&!isQ(focusCol)){focusCol=columns.length;render()}
+    qEl.blur();colsEl.focus({preventScroll:true});
+  }
+});
+$('#b-q').onclick=openSearch;$('#b-qx').onclick=closeSearch;
 $('#fab').onclick=()=>addSheet();
 $('#wsw').addEventListener('click',e=>{const b=e.target.closest('button');if(b)switchWorkspace(b.dataset.ws)});
 $('#sync').onclick=showSync;$('#b-theme').onclick=showSettings;$('#b-newcol').onclick=()=>openColSheet(null);$('#b-help').onclick=showHelp;$('#b-io').onclick=showIO;$('#b-notes').onclick=()=>Notas.open();$('#b-cal').onclick=()=>Cal.open();$('#b-tags').onclick=showTags;$('#b-menu').onclick=showMenu;
