@@ -25,6 +25,7 @@ if(t&&t!=='padrao')document.documentElement.dataset.theme=t}catch(e){}</script>
   --proj:#ff6b6b; --ctx:#d787d7; --meta:#87d787; --link:#5fd7d7; --over:#ff5f5f; --today:#ffaf5f;
   --accent:#5fd7d7; --onaccent:#06292a; --marksel:#58501f; --focusdim:#444; --toast:#2d3036; --selout:#555a63;
   color-scheme:dark; --ncols:5; --fs:13px;
+  --r:3px; --r2:6px; --pill:99px;   /* raios: controle, folha/painel, pílula */
 }
 
 /* ---------- temas ---------- */
@@ -150,41 +151,41 @@ if(t&&t!=='padrao')document.documentElement.dataset.theme=t}catch(e){}</script>
 ::-webkit-scrollbar-thumb:hover{background:var(--fg);background-clip:padding-box;border:2px solid transparent}
 @supports not selector(::-webkit-scrollbar){*{scrollbar-width:thin;scrollbar-color:var(--dim) transparent}}
 html,body{margin:0;height:100%;background:var(--bg);color:var(--fg);
-  font-family:'JetBrains Mono',ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;font-size:var(--fs,13px);line-height:1.45}
+  font-family:'JetBrains Mono','Cascadia Mono',ui-monospace,'SF Mono',Menlo,Consolas,'DejaVu Sans Mono',monospace;font-variant-ligatures:none;font-size:var(--fs,13px);line-height:1.45}
 body{display:flex;flex-direction:column;height:100vh;height:100dvh;overflow:hidden;
   padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left)}
 button{font:inherit;color:inherit;background:none;border:0;cursor:pointer;padding:0}
 input,textarea{font:inherit;color:var(--fg)}
+:where(button,a,select,summary,[tabindex]):focus-visible{outline:2px solid var(--accent);outline-offset:1px}
+.ic{width:1.15em;height:1.15em;vertical-align:-.2em;fill:none;stroke:currentColor;stroke-width:1.5;stroke-linecap:round;stroke-linejoin:round}
 
 /* ---------- barra superior ---------- */
 #top{display:flex;align-items:center;gap:10px;padding:4px 10px;background:var(--panel);border-bottom:1px solid var(--line);flex:0 0 auto}
 #top .brand{font-weight:700;letter-spacing:.02em}
 #top .brand span{color:var(--accent)}
-#wsw{display:flex;border:1px solid var(--line);border-radius:4px;overflow:hidden}
+#wsw{display:flex;flex:0 0 auto;border:1px solid var(--line);border-radius:var(--r);overflow:hidden}
 #wsw button{padding:2px 10px;font-size:12px;color:var(--dim)}
 #wsw button.on{background:var(--accent);color:var(--onaccent);font-weight:700}
-body.m #wsw button{padding:6px 12px;font-size:13px}
+#wsw button:focus-visible{outline-offset:-3px} #wsw button.on:focus-visible{outline-color:var(--onaccent)}
 #wsw .s{display:none}
-body.m #wsw .l{display:none} body.m #wsw .s{display:inline}
-body.m #sync .l{display:none}
-body.m #top{flex-wrap:nowrap;gap:6px;padding:10px 10px}
 #top .brand{flex:0 0 auto}
-@media (max-width:340px){body.m #top .brand{font-size:15px}}
-body.m #wsw,body.m #sync{flex:0 0 auto}
-body.m #b-menu{flex:0 0 auto;margin-left:auto;padding:6px 14px;font-size:18px}
-#sync{max-width:55vw;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 #top .sp{flex:1}
-.tbtn{color:var(--dim);font-size:12px;padding:2px 8px;border:1px solid var(--line);border-radius:3px}
-.tbtn:hover{color:var(--fg);border-color:var(--dim)}
+/* botões de barra: tarefas (.tbtn), Notas (.nbtn) e Calendário (.cbtn) */
+.tbtn,.nbtn,.cbtn{flex:0 0 auto;white-space:nowrap;color:var(--dim);font-size:12px;padding:2px 8px;border:1px solid var(--line);border-radius:var(--r)}
+.tbtn:hover,.nbtn:hover,.cbtn:hover{color:var(--fg);border-color:var(--dim)}
+#sync,#n-st{flex:0 1 auto;min-width:3ch;overflow:hidden;text-overflow:ellipsis}
+#b-menu{display:none}
+/* janela estreita no computador: o que é menos usado vai para o menu ⋯ */
+@media (max-width:1200px){body:not(.m) .tbtn.more{display:none} #b-menu{display:block}}
 #tabs{display:none}
-#q{width:190px;font:inherit;font-size:12px;padding:2px 8px;border:1px solid var(--line);border-radius:3px;background:var(--bg);color:var(--fg)}
+#q{flex:0 1 190px;width:190px;min-width:110px;font:inherit;font-size:12px;padding:2px 8px;border:1px solid var(--line);border-radius:var(--r);background:var(--bg);color:var(--fg)}
 #q:focus{outline:none;border-color:var(--accent)}
 #b-q,#b-qx{display:none}
-body.m #q{display:none} body.m #b-q{display:inline-block;flex:0 0 auto;padding:6px 10px;font-size:15px}
-body.m.qopen #top>*:not(#q):not(#b-qx){display:none} body.m.qopen #q{display:block;flex:1;width:auto;font-size:16px;padding:6px 10px}
-body.m.qopen #b-qx{display:inline-block;flex:0 0 auto;padding:6px 12px;font-size:15px}
+body.m #q{display:none} body.m #b-q{display:block}
+body.m.qopen #top>*:not(#q):not(#b-qx){display:none} body.m.qopen #q{display:block;flex:1;width:auto;min-height:44px;font-size:16px;padding:6px 10px}
+body.m.qopen #b-qx{display:block}
 .col.qcol{order:-1} .col.qcol .col-h .ed{display:none}
-.row .incol{color:var(--dim);font-size:11px;white-space:nowrap;margin-left:6px}
+.row .incol{color:var(--dim);font-size:11px;margin-left:6px}
 
 /* ---------- colunas ---------- */
 #cols:focus,#cols:focus-visible{outline:none}
@@ -194,17 +195,18 @@ body.m.qopen #b-qx{display:inline-block;flex:0 0 auto;padding:6px 12px;font-size
 .col-h .t{font-weight:700;overflow:hidden;text-overflow:ellipsis}
 .col-h .n{color:var(--dim)}
 .col-h .f{color:var(--dim);overflow:hidden;text-overflow:ellipsis;flex:1;text-align:right;font-size:12px}
-.col-h .ed{display:inline;flex:0 0 auto;opacity:.75;font-size:13px;padding:0 4px;border-radius:3px}
+.col-h .ed{display:inline;flex:0 0 auto;opacity:.75;font-size:13px;padding:0 4px;border-radius:var(--r)}
 .col-h .ed:hover{opacity:1;background:rgba(127,127,127,.3)}
 .col.focus .col-h{background:var(--focus);color:var(--focusfg)}
 .col.focus .col-h .n,.col.focus .col-h .f{color:var(--focusdim)}
 .col-b{flex:1;overflow-y:auto;padding:2px 0 24px;overscroll-behavior:contain;overflow-anchor:none}
 .empty{color:var(--dim);padding:6px 10px}
 
-.grp{padding:2px 8px;margin-top:6px;color:var(--meta);font-weight:bold;border-bottom:1px solid var(--line)} .grp span{color:var(--dim);font-weight:normal}
+.grp{padding:2px 8px;margin-top:12px;color:var(--meta);font-weight:bold;border-bottom:1px solid var(--line)} .grp span{color:var(--dim);font-weight:normal} .grp:first-child{margin-top:2px}
 .row{display:flex;gap:6px;padding:0 8px 0 4px;cursor:default;user-select:none;-webkit-user-select:none}
-.row .id{color:var(--dim);white-space:pre;flex:0 0 auto}
-.row .id::before{content:"|"} .row .id::after{content:"|"}
+.row .id{color:var(--dim);white-space:pre;flex:0 0 auto;padding-right:5px;border-right:2px solid var(--due,var(--line))}
+/* régua de prazo: a calha do número acompanha a altura da tarefa e mostra a urgência */
+.d-over{--due:var(--over)} .d-today{--due:var(--today)} .d-soon{--due:var(--meta)}
 .row .txt{flex:1;min-width:0;overflow-wrap:anywhere}
 .row .chk{display:none}
 .row.cur{background:var(--cur)}
@@ -217,7 +219,7 @@ body.m.qopen #b-qx{display:inline-block;flex:0 0 auto;padding:6px 12px;font-size
 .pri{font-weight:700}
 .pri[data-p="A"]{color:var(--priA)} .pri[data-p="B"]{color:var(--priB)} .pri[data-p="C"]{color:var(--priC)}
 .pri:not([data-p="A"]):not([data-p="B"]):not([data-p="C"]){color:var(--priX)}
-.proj{color:var(--proj)} .ctx{color:var(--ctx)} .meta{color:var(--meta)} .lnk{color:var(--link);text-decoration:underline}
+.proj{color:var(--proj)} .ctx{color:var(--ctx)} .meta{color:var(--meta)} .meta .k{color:var(--dim)} .meta.dt{white-space:nowrap} .lnk{color:var(--link);text-decoration:underline}
 .rel{color:var(--dim)} .rel.over{color:var(--over)} .rel.today{color:var(--today)}
 
 /* ---------- rodapé / linha de comando ---------- */
@@ -234,21 +236,30 @@ body.m.qopen #b-qx{display:inline-block;flex:0 0 auto;padding:6px 12px;font-size
 /* ---------- folhas / modais ---------- */
 #scrim{position:fixed;inset:0;background:rgba(0,0,0,.55);display:none;align-items:center;justify-content:center;z-index:20;padding:16px}
 #scrim.on{display:flex}
-#sheet{background:var(--panel);border:1px solid var(--line);border-radius:6px;width:min(560px,100%);max-height:86vh;overflow:auto;padding:14px 16px}
-#sheet h3{margin:0 0 10px;font-size:14px;color:var(--accent)}
+#sheet{background:var(--panel);border:1px solid var(--line);border-radius:var(--r2);width:min(560px,100%);max-height:86vh;overflow:auto;padding:14px 16px}
+#sheet:focus{outline:none}
+#sheet h3{margin:0 0 10px;font-size:15px;color:var(--accent)}
+#sheet h4{margin:18px 0 6px;font-size:inherit;color:var(--fg)}
+#sheet .help+h4:first-of-type{margin-top:14px}
 #sheet label{display:block;color:var(--dim);font-size:12px;margin:10px 0 3px}
-#sheet input[type=text],#sheet textarea{width:100%;background:var(--bg);border:1px solid var(--line);border-radius:4px;padding:8px;outline:none}
-#sheet select{width:100%;background:var(--bg);color:inherit;border:1px solid var(--line);border-radius:4px;padding:8px;font:inherit}
+#sheet input[type=text],#sheet textarea{width:100%;background:var(--bg);border:1px solid var(--line);border-radius:var(--r);padding:8px;outline:none}
+#sheet select{width:100%;background:var(--bg);color:inherit;border:1px solid var(--line);border-radius:var(--r);padding:8px;font:inherit}
 #sheet input:focus,#sheet textarea:focus{border-color:var(--accent)}
 #sheet textarea{min-height:240px;resize:vertical}
 .themes{display:flex;gap:8px;align-items:center}
 .themes .sws{display:flex;gap:3px;flex:0 0 auto} .themes .sws i{width:12px;height:12px;border-radius:50%;border:1px solid var(--dim)}
 #sheet .themes select{flex:1;min-width:0;width:auto} .themes .btn{flex:0 0 auto}
 .btns{display:flex;flex-wrap:wrap;gap:8px;margin-top:14px}
-.btn{padding:8px 12px;border:1px solid var(--line);border-radius:4px;background:var(--head)}
+.btn{padding:8px 12px;border:1px solid var(--line);border-radius:var(--r);background:var(--head)}
 .btn:hover{border-color:var(--dim)}
 .btn.pri1{background:var(--accent);color:var(--onaccent);border-color:var(--accent);font-weight:700}
 .btn.danger{color:var(--over)}
+.btn:disabled{opacity:.5;cursor:default}
+.menu button,.tgrow{display:flex;justify-content:space-between;gap:12px;width:100%;padding:7px 8px;text-align:left;border-radius:var(--r)}
+.menu button:hover,.tgrow:hover{background:var(--cur)}
+.tgrow span+span{color:var(--dim);font-size:12px;text-align:right}
+#sheet .menu h4{margin:12px 8px 2px;color:var(--dim);font-size:12px;font-weight:400}
+details.help{margin-top:12px} details.help summary{cursor:pointer;color:var(--fg)} details.help p{margin:8px 0}
 .btn.sm{padding:5px 10px;font-size:12.5px}
 .help{color:var(--dim);font-size:12px;line-height:1.6}
 .help code{color:var(--fg)}
@@ -256,35 +267,42 @@ table.keys{border-collapse:collapse;width:100%;font-size:12.5px}
 table.keys td{padding:2px 6px;vertical-align:top}
 table.keys td:first-child{color:var(--markfg);white-space:nowrap;width:1%}
 table.keys tr.sec td{color:var(--accent);padding-top:10px;font-weight:700}
-.preview{padding:8px;background:var(--bg);border:1px solid var(--line);border-radius:4px;margin-bottom:6px}
-.grp{margin-top:12px}
-.grp .lab{color:var(--dim);font-size:12px;margin-bottom:5px}
+.preview{padding:8px;background:var(--bg);border:1px solid var(--line);border-radius:var(--r);margin-bottom:6px}
+.fgrp{margin-top:14px}
+.fgrp .lab{color:var(--dim);font-size:12px;margin-bottom:5px}
 .chips{display:flex;flex-wrap:wrap;gap:6px}
 
 #fab,#selbar,#toast{display:none}
+@media (prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important;scroll-behavior:auto!important}}
 
 /* ================= MOBILE ================= */
 body.m{font-size:15px}
-body.m #top{padding:10px 12px}
+body.m #top{gap:6px;padding:6px 10px}
 body.m #top .brand{font-size:16px}
+body.m .tbtn,body.m .nbtn,body.m .cbtn{min-width:44px;min-height:44px;padding:6px 10px;font-size:14px}
 body.m .tbtn.desk{display:none}
-body.m #tabs{display:flex;gap:6px;overflow-x:auto;padding:8px 10px;background:var(--panel);border-bottom:1px solid var(--line);flex:0 0 auto;scrollbar-width:none}
+body.m #b-menu{display:block;margin-left:auto;font-size:18px} body.m #b-q{font-size:16px}
+body.m #sync,body.m #n-st{flex:0 0 auto;min-width:44px}
+body.m #sync .l,body.m #n-st .l,body.m #wsw .l{display:none} body.m #wsw .s{display:inline}
+body.m #wsw button{min-width:42px;min-height:42px;padding:6px 10px;font-size:13px}
+@media (max-width:374px){body.m #top{gap:4px;padding:6px 8px} body.m #top .brand{font-size:15px} body.m #wsw button{min-width:34px;padding:6px 4px} body.m #top .tbtn{min-width:38px;padding:6px 4px}}
+body.m #tabs{display:flex;gap:6px;overflow-x:auto;padding:5px 10px;background:var(--panel);border-bottom:1px solid var(--line);flex:0 0 auto;scrollbar-width:none}
 body.m #tabs::-webkit-scrollbar{display:none}
-.tab{flex:0 0 auto;padding:6px 12px;border-radius:16px;border:1px solid var(--line);color:var(--dim);white-space:nowrap;font-size:13px}
+.tab{flex:0 0 auto;min-height:44px;padding:6px 14px;border-radius:var(--pill);border:1px solid var(--line);color:var(--dim);white-space:nowrap;font-size:13px}
 .tab b{font-weight:400;opacity:.7;margin-left:4px}
 .tab.on{background:var(--fg);color:var(--bg);border-color:var(--fg)}
 .tab.add{color:var(--accent);border-style:dashed}
 body.m #cols{scroll-snap-type:x mandatory;overflow-x:auto;scrollbar-width:none}
 body.m #cols::-webkit-scrollbar{display:none}
 body.m .col{flex:0 0 100%;scroll-snap-align:start;scroll-snap-stop:always;border-right:0}
-body.m .col-h,body.m .col.focus .col-h{background:transparent;color:var(--dim);padding:8px 14px 4px;cursor:default}
+body.m .col-h,body.m .col.focus .col-h{background:transparent;color:var(--dim);padding:12px 14px;cursor:default}
 body.m .col-h .t,body.m .col-h .n{display:none}
 body.m .col-h .f{text-align:left;color:var(--dim)}
-body.m .col-h .ed{display:inline;color:var(--accent);font-size:15px;opacity:1;padding:4px 8px}
+body.m .col-h .ed{display:inline;color:var(--accent);font-size:16px;opacity:1;min-width:44px;min-height:44px;margin:-10px -6px -10px 0;align-self:center}
 body.m .col-b{padding-bottom:110px}
-body.m .row{padding:11px 14px;gap:12px;border-bottom:1px solid var(--line);align-items:flex-start}
+body.m .row{padding:11px 14px;gap:12px;border-bottom:1px solid var(--line);align-items:flex-start;box-shadow:inset 3px 0 var(--due,transparent)}
 body.m .row .id{display:none}
-body.m .row .chk{display:flex;flex:0 0 auto;width:24px;height:24px;border-radius:50%;border:2px solid var(--dim);align-items:center;justify-content:center;font-size:13px;margin-top:1px;color:var(--bg)}
+body.m .row .chk{display:flex;flex:0 0 auto;width:24px;height:24px;border-radius:50%;border:2px solid var(--dim);align-items:center;justify-content:center;font-size:13px;margin-top:-1px;color:var(--bg)}
 body.m .row.done .chk{background:var(--meta);border-color:var(--meta)}
 body.m .row[data-p="A"] .chk{border-color:var(--priA)} body.m .row[data-p="B"] .chk{border-color:var(--priB)} body.m .row[data-p="C"] .chk{border-color:var(--priC)}
 body.m .row.cur,body.m .col.focus .row.sel{background:transparent;outline:0}
@@ -293,25 +311,34 @@ body.m .row.marked,body.m .col.focus .row.sel.marked{background:var(--markbg)}
 body.m .row.marked .chk{border-color:var(--markfg);background:var(--markfg)}
 body.m .row.marked .chk::after{content:"●";color:var(--bg);font-size:9px}
 body.m #foot{display:none}
-body.m #fab{display:flex;position:fixed;right:18px;bottom:calc(20px + env(safe-area-inset-bottom));width:58px;height:58px;border-radius:50%;background:var(--accent);color:var(--onaccent);font-size:30px;align-items:center;justify-content:center;box-shadow:0 6px 20px rgba(0,0,0,.5);z-index:10}
+body.m #fab,body.m #notas #n-new,body.m #cal #c-new{display:flex;position:fixed;right:18px;bottom:calc(20px + env(safe-area-inset-bottom));width:58px;height:58px;padding:0;border:0;border-radius:50%;background:var(--accent);color:var(--onaccent);font-size:30px;align-items:center;justify-content:center;box-shadow:0 6px 20px rgba(0,0,0,.5);z-index:10}
 body.m.selecting #fab{display:none}
-body.m.selecting #selbar{display:flex}
-#selbar{position:fixed;left:10px;right:10px;bottom:calc(14px + env(safe-area-inset-bottom));background:var(--head);border:1px solid var(--line);border-radius:12px;padding:8px;gap:4px;align-items:center;z-index:10;box-shadow:0 6px 20px rgba(0,0,0,.5)}
-#selbar .cnt{flex:1;padding-left:6px;color:var(--markfg);font-size:13px}
-#selbar button{padding:8px 10px;border-radius:8px;font-size:14px}
+body.m.selecting #selbar{display:grid}
+#selbar{position:fixed;left:10px;right:10px;bottom:calc(14px + env(safe-area-inset-bottom));background:var(--head);border:1px solid var(--line);border-radius:var(--r2);padding:4px 6px 6px;grid-template-columns:repeat(4,1fr);align-items:center;z-index:10;box-shadow:0 6px 20px rgba(0,0,0,.5)}
+#selbar .cnt{grid-column:1/4;padding-left:8px;color:var(--markfg);font-size:14px}
+#selbar button{min-height:44px;padding:6px 2px;border-radius:var(--r);font-size:12px}
+#selbar button b{display:block;font-size:16px;font-weight:400;line-height:1.4}
+#selbar button[data-a=clear]{justify-self:end;min-width:44px;font-size:16px}
 #selbar button:active{background:var(--line)}
 body.m #scrim{align-items:flex-end;padding:0}
-body.m #sheet{width:100%;border-radius:16px 16px 0 0;max-height:88vh;padding:18px 16px calc(18px + env(safe-area-inset-bottom));border-bottom:0}
+body.m #sheet{width:100%;border-radius:var(--r2) var(--r2) 0 0;max-height:88vh;padding:18px 16px calc(18px + env(safe-area-inset-bottom));border-bottom:0}
 body.m .btn{padding:11px 14px}
-body.m .btn.sm{padding:9px 13px;font-size:14px}
+body.m .btn,body.m .menu button,body.m .tgrow,body.m details.help summary{min-height:44px;align-items:center}
+body.m .btn.sm{min-width:44px;padding:9px 13px;font-size:14px} body.m details.help summary{padding:12px 0}
 body.m #sheet input[type=text]{padding:12px;font-size:16px}
 body.m #sheet textarea{font-size:14px}
-#toast{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(92px + env(safe-area-inset-bottom));background:var(--toast);border:1px solid var(--line);border-radius:10px;padding:10px 14px;gap:14px;align-items:center;z-index:30;max-width:92vw;box-shadow:0 6px 20px rgba(0,0,0,.5)}
+#toast{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(92px + env(safe-area-inset-bottom));background:var(--toast);border:1px solid var(--line);border-radius:var(--r2);padding:10px 14px;gap:14px;align-items:center;z-index:30;max-width:92vw;box-shadow:0 6px 20px rgba(0,0,0,.5)}
 #toast.on{display:flex}
 #toast button{color:var(--accent);font-weight:700}
 </style>
 </head>
 <body>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs>
+<symbol id="i-busca" viewBox="0 0 16 16"><circle cx="7" cy="7" r="4.5"/><path d="M10.5 10.5 14 14"/></symbol>
+<symbol id="i-excluir" viewBox="0 0 16 16"><path d="M2.5 4.5h11M6 4.5v-2h4v2M4 4.5l.6 9h6.8l.6-9M6.7 7v4M9.3 7v4"/></symbol>
+<symbol id="i-adiar" viewBox="0 0 16 16"><path d="M3 4l5 4-5 4zM8 4l5 4-5 4z"/></symbol>
+<symbol id="i-nota" viewBox="0 0 16 16"><path d="M3.5 2h6l3 3v9h-9zM5.8 7.5h4.4M5.8 10.5h4.4"/></symbol>
+</defs></svg>
 <div id="top">
   <div class="brand">Pra<span>Fazer</span></div>
   <div id="wsw" role="group" aria-label="Contexto"><button data-ws="pessoal" title="Pessoal" aria-label="Pessoal"><span class="l">Pessoal</span><span class="s">P</span></button><button data-ws="trabalho" title="Trabalho" aria-label="Trabalho"><span class="l">Trabalho</span><span class="s">T</span></button></div>
@@ -319,34 +346,34 @@ body.m #sheet textarea{font-size:14px}
   <input id="q" type="search" placeholder="buscar  /" autocomplete="off" spellcheck="false" aria-label="Buscar tarefas">
   <button class="tbtn" id="b-qx" aria-label="Fechar busca">✕</button>
   <div class="sp"></div>
-  <button class="tbtn" id="b-q" aria-label="Buscar">🔍</button>
+  <button class="tbtn" id="b-q" aria-label="Buscar"><svg class="ic" aria-hidden="true"><use href="#i-busca"/></svg></button>
   <button class="tbtn desk" id="b-newcol">+ coluna</button>
-  <button class="tbtn desk" id="b-theme">tema</button>
-  <button class="tbtn desk" id="b-tags">etiquetas</button>
+  <button class="tbtn desk more" id="b-theme">ajustes</button>
+  <button class="tbtn desk more" id="b-tags">etiquetas</button>
   <button class="tbtn desk" id="b-cal">calendário</button>
   <button class="tbtn desk" id="b-notes">notas</button>
-  <button class="tbtn desk" id="b-io">todo.txt</button>
-  <button class="tbtn desk" id="b-help">? ajuda</button>
-  <button class="tbtn" id="b-menu" style="display:none">⋯</button>
+  <button class="tbtn desk more" id="b-io">todo.txt</button>
+  <button class="tbtn desk more" id="b-help">? ajuda</button>
+  <button class="tbtn" id="b-menu" aria-label="Menu" title="Menu">⋯</button>
 </div>
 <div id="tabs"></div>
 <div id="cols" tabindex="-1"></div>
 <div id="foot">
-  <div id="status">clique nas colunas e use j/k/h/l · x conclui · a adiciona · E edita a coluna · N nova coluna · : comando · ? ajuda</div>
+  <div id="status" role="status">clique nas colunas e use j/k/h/l · x conclui · a adiciona · E edita a coluna · N nova coluna · : comando · ? ajuda</div>
   <div id="keys"></div>
   <div id="cmdbar"><span id="cmdlabel">:</span><input id="cmd" autocomplete="off" spellcheck="false"></div>
 </div>
 <button id="fab" aria-label="Nova tarefa">+</button>
 <div id="selbar">
   <span class="cnt" id="selcnt"></span>
-  <button data-a="do" title="Concluir">✓</button>
-  <button data-a="pri" title="Prioridade">(A)</button>
-  <button data-a="pp" title="Adiar">⏭</button>
-  <button data-a="del" title="Excluir">🗑</button>
-  <button data-a="clear" title="Cancelar">✕</button>
+  <button data-a="clear" aria-label="Cancelar seleção">✕</button>
+  <button data-a="do"><b>✓</b>Concluir</button>
+  <button data-a="pri"><b>(A)</b>Prioridade</button>
+  <button data-a="pp"><b><svg class="ic" aria-hidden="true"><use href="#i-adiar"/></svg></b>Adiar</button>
+  <button data-a="del"><b><svg class="ic" aria-hidden="true"><use href="#i-excluir"/></svg></b>Excluir</button>
 </div>
-<div id="toast"><span id="toastmsg"></span><button id="toastundo">Desfazer</button></div>
-<div id="scrim"><div id="sheet" role="dialog"></div></div>
+<div id="toast"><span id="toastmsg" role="status"></span><button id="toastundo">Desfazer</button></div>
+<div id="scrim"><div id="sheet" role="dialog" aria-modal="true" tabindex="-1"></div></div>
 
 <script>
 "use strict";
@@ -741,7 +768,7 @@ const dbx=(()=>{
       if(isSheet()||confirmPending)return;      // não trocar as colunas sob uma janela aberta: fica para a próxima
       if(d.backup)keepBackup();
       useColumns(JSON.parse(remote));lsSet(kColMod(),String(rmod));
-      toast('colunas atualizadas do Dropbox'+(d.backup?' (as anteriores estão em Configurações)':''));
+      toast('colunas atualizadas do Dropbox'+(d.backup?' (as anteriores estão em Ajustes)':''));
     }else if(d.act==='send'){
       const mod=+lsGet(kColMod())||Date.now();
       await upload(JSON.stringify({v:1,mod,columns:JSON.parse(local)},null,1),rem&&rem.rev,path,'add');
@@ -875,21 +902,27 @@ function fmtText(t){
     if(/^\+\S+/.test(w))return `<span class="proj">${esc(w)}</span>`;
     if(/^@\S+/.test(w))return `<span class="ctx">${esc(w)}</span>`;
     if(/^https?:\/\/\S+$/.test(w))return `<a class="lnk" href="${esc(w)}" target="_blank" rel="noopener">${esc(w)}</a>`;
-    if(/^[A-Za-z_]+:[^\s:\/]\S*$/.test(w))return `<span class="meta">${esc(w)}</span>`;
+    if(/^[A-Za-z_]+:[^\s:\/]\S*$/.test(w)){const n=w.indexOf(':')+1;return `<span class="meta${isDate(w.slice(n))?' dt':''}"><span class="k">${esc(w.slice(0,n))}</span>${esc(w.slice(n))}</span>`}
     return esc(w);
   }).join('');
+}
+function dueClass(t){   // urgência do prazo, usada na régua (d-*) e no texto relativo
+  if(!t.due||t.done)return '';
+  const d=diffDays(parseD(t.due),todayD());
+  return d<0?'over':d===0?'today':d<=7?'soon':'';
 }
 function relLabel(t){
   if(!t.due||t.done)return '';
   const d=diffDays(parseD(t.due),todayD());
   const l=d===0?'hoje':d===1?'amanhã':d===-1?'ontem':d>1?`em ${d} dias`:`há ${-d} dias`;
-  return ` <span class="rel${d<0?' over':d===0?' today':''}">(${l}${t.time?' '+t.time:''})</span>`;
+  return ` <span class="rel ${dueClass(t)}">(${l}${t.time?' '+t.time:''})</span>`;
 }
 function rowHTML(it,c,i){
   const t=it.t,cls=['row'];
   if(i===selIdx[c])cls.push('sel','cur');
   if(marked.has(it.uid))cls.push('marked');
   if(t.done)cls.push('done');
+  const dc=dueClass(t);if(dc)cls.push('d-'+dc);
   const g=views[c].grp&&views[c].grp.get(it.uid),gh=g?`<div class="grp">${esc(groupLabel(g.k,vcols()[c].group))} <span>(${g.n})</span></div>`:'';
   return gh+`<div class="${cls.join(' ')}" data-c="${c}" data-i="${i}" data-p="${t.pri||''}">`+
     `<button class="chk" aria-label="concluir">${t.done?'✓':''}</button>`+
@@ -915,8 +948,8 @@ function render(){
     el.classList.toggle('focus',c===focusCol);
     el.querySelector('.t').textContent=col.title;
     el.querySelector('.n').textContent=`(${views[c].length})`;
-    el.querySelector('.f').textContent=(mobile?(col.filter?`filtro: ${col.filter}`:'sem filtro')+(col.sort?` · ordem: ${col.sort}`:''):col.filter)+(col.group?` · por ${GROUPS[col.group]}`:'');
-    const body=el.querySelector('.col-b'),html=views[c].length?views[c].map((it,i)=>rowHTML(it,c,i)).join(''):'<div class="empty">— vazio —</div>';
+    el.querySelector('.f').textContent=(mobile?(col.filter?`filtro: ${col.filter}`:'sem filtro')+(col.sort?` · ordem: ${col.sort}`:''):col.filter)+(col.group?`${mobile||col.filter?' · ':''}por ${GROUPS[col.group]}`:'');
+    const body=el.querySelector('.col-b'),html=views[c].length?views[c].map((it,i)=>rowHTML(it,c,i)).join(''):'<div class="empty">Nenhuma tarefa neste filtro</div>';
     if(body._html!==html){const y=body.scrollTop;body.innerHTML=body._html=html;body.scrollTop=y}   // coluna sem mudança não é redesenhada (não perde a rolagem)
   });
   tabsEl.innerHTML=VC.map((_,v)=>{const c=logi(v),col=VC[c];return `<button class="tab${c===focusCol?' on':''}" data-c="${c}">${esc(col.title)}<b>${views[c].length}</b></button>`}).join('')+`<button class="tab add" data-c="new">+ coluna</button>`;
@@ -934,8 +967,10 @@ function commit(msg,noSave){render();if(!noSave)save();if(msg)status(msg)}
 
 /* ====================== status / toast ====================== */
 let stT;
+/* Notas, Calendário ou uma folha aberta escondem o rodapé: a mensagem vai para o aviso flutuante */
+const covered=()=>isSheet()||document.body.classList.contains('notas-on')||document.body.classList.contains('cal-on');
 function status(msg,warn){
-  if(mobile){toast(msg);return}
+  if(mobile||covered()){if(msg)toast(msg);return}
   const s=$('#status');s.textContent=msg;s.classList.toggle('warn',!!warn);
   clearTimeout(stT);if(!warn)stT=setTimeout(()=>{s.textContent='';},5000);
 }
@@ -954,7 +989,7 @@ function targets(){
   const c=cur();return c?[c]:[];
 }
 const plural=(n,s,p)=>`${n} ${n===1?s:p}`;
-function done(msg){if(mobile)toast(msg,true);else status(msg)}
+function done(msg){if(mobile||covered())toast(msg,true);else status(msg)}
 
 function doTasks(list){
   if(!list.length)return;snapshot();
@@ -1103,7 +1138,7 @@ function runCommand(line){
 function askDelete(list){
   if(!list.length)return;
   if(mobile){delTasks(list);return}
-  status(`excluir ${plural(list.length,'tarefa','tarefas')} (${list.map(i=>i.idx+1).join(', ')})? [y/n]`,true);
+  status(`excluir ${plural(list.length,'tarefa','tarefas')} (${list.map(i=>i.idx+1).join(', ')})? [s/n]`,true);
   confirmPending=ok=>{if(ok)delTasks(list);else status('cancelado')};
 }
 const A={
@@ -1128,11 +1163,11 @@ function openColSheet(idx){
   <label>Filtro</label><input type="text" id="cf-f" value="${esc(c.filter)}" placeholder="ex.: +Trabalho -@telefone due:<=7">
   <label>Ordenação</label><input type="text" id="cf-s" value="${esc(c.sort)}" placeholder="pri,due,text">
   <label>Agrupar por</label><select id="cf-g">${Object.keys(GROUPS).map(k=>`<option value="${k}"${(c.group||'')===k?' selected':''}>${GROUPS[k]}</option>`).join('')}</select>
-  <div class="help" style="margin-top:10px">
-  <b>Filtro</b> (todos os termos precisam bater; <code>|</code> separa alternativas, OU: <code>pri:&lt;C | due:&lt;=0</code>):<code>+projeto</code> <code>@contexto</code> <code>palavra</code> <code>-termo</code> (negação) <code>(A)</code> <code>pri:&lt;C</code> <code>due</code> <code>due:today</code> <code>due:overdue</code> <code>due:&lt;=7</code> (dias a partir de hoje) <code>chave:valor</code> · <code>done</code> só concluídas · <code>all</code> abertas + concluídas. Tarefas com <code>t:</code> futuro ficam ocultas.<br>
-  <b>Ordenação</b>: lista separada por vírgula de <code>pri</code> <code>due</code> <code>created</code> <code>completed</code> <code>text</code> <code>project</code> <code>context</code> <code>id</code> <code>done</code> (ou em português: <code>prioridade</code> <code>vencimento</code> <code>criada</code> <code>concluida</code> <code>texto</code> <code>projeto</code> <code>contexto</code>), com <code>desc:</code> para inverter.<br><b>Agrupar</b>: divide a coluna em blocos com cabeçalho (projeto, contexto, prioridade ou vencimento); a tarefa aparece no bloco do seu primeiro <code>+projeto</code>/<code>@contexto</code>, pulando os que o filtro já exige (coluna <code>@aguardando</code> agrupa por <code>@pessoa</code>).</div>
+  <div class="help" style="margin-top:10px">Exemplos de filtro: <code>+casa due:&lt;=7</code>, <code>@pc -pri:C</code>, <code>due:overdue</code></div>
+  <details class="help"><summary>Como escrever filtro e ordenação</summary>
+  <p><b>Filtro</b> (todos os termos precisam bater; <code>|</code> separa alternativas, OU: <code>pri:&lt;C | due:&lt;=0</code>): <code>+projeto</code> <code>@contexto</code> <code>palavra</code> <code>-termo</code> (negação) <code>(A)</code> <code>pri:&lt;C</code> <code>due</code> <code>due:today</code> <code>due:overdue</code> <code>due:&lt;=7</code> (dias a partir de hoje) <code>chave:valor</code> · <code>done</code> só concluídas · <code>all</code> abertas + concluídas. Tarefas com <code>t:</code> futuro ficam ocultas.</p><p><b>Ordenação</b>: lista separada por vírgula de <code>pri</code> <code>due</code> <code>created</code> <code>completed</code> <code>text</code> <code>project</code> <code>context</code> <code>id</code> <code>done</code> (ou em português: <code>prioridade</code> <code>vencimento</code> <code>criada</code> <code>concluida</code> <code>texto</code> <code>projeto</code> <code>contexto</code>), com <code>desc:</code> para inverter.</p><p><b>Agrupar</b>: divide a coluna em blocos com cabeçalho (projeto, contexto, prioridade ou vencimento); a tarefa aparece no bloco do seu primeiro <code>+projeto</code>/<code>@contexto</code>, pulando os que o filtro já exige (coluna <code>@aguardando</code> agrupa por <code>@pessoa</code>).</p></details>
   <div class="btns"><button class="btn pri1" id="cf-ok">Salvar</button><button class="btn" data-close>Cancelar</button>
-  ${idx!=null?`<span style="flex:1"></span><button class="btn sm" id="cf-l">◀</button><button class="btn sm" id="cf-r">▶</button><button class="btn sm" id="cf-y">Duplicar</button><button class="btn sm danger" id="cf-d">Excluir</button>`:''}</div>`);
+  ${idx!=null?`<span style="flex:1"></span><button class="btn sm" id="cf-l" aria-label="Mover para a esquerda" title="Mover para a esquerda">◀</button><button class="btn sm" id="cf-r" aria-label="Mover para a direita" title="Mover para a direita">▶</button><button class="btn sm" id="cf-y">Duplicar</button><button class="btn sm danger" id="cf-d">Excluir</button>`:''}</div>`);
   const t=$('#cf-t');setTimeout(()=>t.focus(),50);
   const go=()=>{
     const nc={title:t.value.trim()||'Coluna',filter:$('#cf-f').value.trim(),sort:$('#cf-s').value.trim(),group:$('#cf-g').value};
@@ -1155,7 +1190,7 @@ function delCol(confirmed){
   if(columns.length<=1){status('é preciso manter ao menos uma coluna',true);return}
   const go=()=>{columns.splice(focusCol,1);selIdx.splice(focusCol,1);selUid.splice(focusCol,1);focusCol=Math.min(focusCol,columns.length-1);colsEl.innerHTML='';commit('coluna excluída');if(mobile)scrollToCol(focusCol,true)};
   if(confirmed){go();return}
-  status(`excluir a coluna “${columns[focusCol].title}”? [y/n]`,true);confirmPending=ok=>ok?go():status('cancelado');
+  status(`excluir a coluna “${columns[focusCol].title}”? [s/n]`,true);confirmPending=ok=>ok?go():status('cancelado');
 }
 function copyCol(){if(qGuard(focusCol))return;const c={...columns[focusCol],title:columns[focusCol].title+' (cópia)'};columns.splice(focusCol+1,0,c);selIdx.splice(focusCol+1,0,0);selUid.splice(focusCol+1,0,null);focusCol++;colsEl.innerHTML='';commit('coluna duplicada');if(mobile)scrollToCol(focusCol,true)}
 function swapCol(d){
@@ -1167,8 +1202,27 @@ function swapCol(d){
 
 /* ====================== folhas ====================== */
 const scrim=$('#scrim'),sheet=$('#sheet');
-function openSheet(html){sheet.innerHTML=html;scrim.classList.add('on');sheet.querySelectorAll('[data-close]').forEach(b=>b.onclick=closeSheet)}
-function closeSheet(){scrim.classList.remove('on');sheet.innerHTML='';colsEl.focus({preventScroll:true})}
+const focusables=()=>[...sheet.querySelectorAll('button,input,select,textarea,summary,a[href]')].filter(x=>!x.disabled&&x.offsetParent);
+let sheetBack=null;   // quem abriu pelo teclado recebe o foco de volta
+function openSheet(html){
+  const a=document.activeElement,was=isSheet(),old=sheet.getAttribute('aria-label'),pos=was&&sheet.contains(a)?focusables().indexOf(a):-1,top=sheet.scrollTop;
+  if(!was)sheetBack=a&&a.matches('button:focus-visible')?a:null;
+  sheet.innerHTML=html;scrim.classList.add('on');
+  const h=sheet.querySelector('h3'),name=h?h.textContent:'Tarefa',same=was&&name===old;
+  sheet.setAttribute('aria-label',name);
+  sheet.scrollTop=same?top:0;                    // a mesma folha redesenhada (Ajustes) mantém rolagem e foco
+  ((same&&focusables()[pos])||sheet).focus({preventScroll:true});
+  sheet.querySelectorAll('[data-close]').forEach(b=>b.onclick=closeSheet);
+}
+function closeSheet(){
+  const back=sheetBack&&sheetBack.isConnected&&sheetBack.offsetParent?sheetBack:colsEl;sheetBack=null;
+  scrim.classList.remove('on');sheet.innerHTML='';back.focus({preventScroll:true});
+}
+function trapTab(e){   // Tab circula dentro da folha
+  const f=focusables();if(!f.length){e.preventDefault();return}
+  const i=f.indexOf(document.activeElement);
+  if(e.shiftKey?i<=0:i===f.length-1){e.preventDefault();f[e.shiftKey?f.length-1:0].focus()}
+}
 scrim.addEventListener('click',e=>{if(e.target===scrim)closeSheet()});
 const isSheet=()=>scrim.classList.contains('on');
 
@@ -1177,10 +1231,10 @@ function showHelp(){
   const ver=self.APP_VERSION||'?';
   openSheet(`<h3>Ajuda</h3>
   <div class="help" id="h-ver" style="margin-bottom:8px">Versão ${esc(ver)}</div>
-  ${mobile?`<div class="help" style="margin-bottom:8px"><b>No celular:</b> deslize para os lados para trocar de coluna (ou toque nas abas). Toque no círculo para concluir, toque na tarefa para ver as ações, segure para selecionar várias. O botão + adiciona. Toque em “editar” no topo da coluna para mudar filtro/ordenação.</div>`:''}
+  ${mobile?`<div class="help" style="margin-bottom:8px"><b>No celular:</b> deslize para os lados para trocar de coluna (ou toque nas abas). Toque no círculo para concluir, toque na tarefa para ver as ações, segure para selecionar várias. O botão + adiciona. Toque em ✎ no topo da coluna para mudar filtro/ordenação.</div>`:''}
   <table class="keys">
   ${S('Navegação')}${K('j / ↓ · k / ↑','desce / sobe')}${K('h / ← · l / →','coluna anterior / próxima')}${K('gg · G','primeira / última tarefa')}${K('0 · $','primeira / última coluna')}${K('PgUp · PgDn','página acima / abaixo')}
-  ${S('Tarefas')}${K('x','concluir / reabrir (respeita rec:)')}${K('d','excluir (confirma com y/n)')}${K('e','editar')}${K('a · n','adicionar (herda +projeto/@contexto do filtro)')}${K('pr + letra','define prioridade (pr- remove)')}${K('pp','adiar a data due: (1d, 2w, 1m, 3b…)')}${K('ps','adiar due: e t: juntos')}${K('m · Enter · Espaço','marcar / desmarcar')}${K('Ctrl+A','marcar tudo na coluna')}${K('o','abrir / criar a nota da tarefa (tag note:)')}${K('s · B','abrir as notas (dentro das notas, s volta às tarefas)')}${K('c','abrir o calendário')}${K('R','renomear etiquetas (+projeto / @contexto)')}${K('u','desfazer')}${K('.','repetir a última ação')}${K('Esc','limpar marcações')}
+  ${S('Tarefas')}${K('x','concluir / reabrir (respeita rec:)')}${K('d','excluir (confirma com s/n)')}${K('e','editar')}${K('a · n','adicionar (herda +projeto/@contexto do filtro)')}${K('pr + letra','define prioridade (pr- remove)')}${K('pp','adiar a data due: (1d, 2w, 1m, 3b…)')}${K('ps','adiar due: e t: juntos')}${K('m · Enter · Espaço','marcar / desmarcar')}${K('Ctrl+A','marcar tudo na coluna')}${K('o','abrir / criar a nota da tarefa (tag note:)')}${K('s · B','abrir as notas (dentro das notas, s volta às tarefas)')}${K('c','abrir o calendário')}${K('R','renomear etiquetas (+projeto / @contexto)')}${K('u','desfazer')}${K('.','repetir a última ação')}${K('Esc','limpar marcações')}
   ${S('Busca')}${K('/','buscar tarefas em todas as colunas, inclusive concluídas e ocultas por t: (Enter vai aos resultados · Esc limpa)')}${S('Colunas')}${K('N','nova coluna')}${K('E','editar coluna')}${K('D','excluir coluna')}${K('Y','duplicar coluna')}${K('H · L','mover coluna para esquerda / direita')}
   ${S('Linha de comando ( : )')}${K('add &lt;texto&gt;','adiciona')}${K('do 1 3','conclui')}${K('del 2','exclui')}${K('pri 4 A · depri 4','prioridade')}${K('postpone [-s] 5 1w','adia')}${K('edit 3','edita')}${K('revert','desfaz')}
   ${S('Datas ao digitar')}${K('due:hoje · due:amanhã','também tod / tom')}${K('due:3d · due:2w · due:1m','relativas a hoje')}${K('due:sex · t:mon','próximo dia da semana')}
@@ -1223,12 +1277,12 @@ async function showTags(){
   const nc=typeof Notas!=='undefined'?await Notas.tagCounts():{p:new Map(),c:new Map()},tc=tagCounts();
   const rows=(sign,tm,nm)=>{
     const keys=[...new Set([...tm.keys(),...nm.keys()])].sort((a,b)=>a.localeCompare(b));
-    return keys.map(k=>`<div class="si tgrow" data-s="${sign}" data-n="${esc(k)}" style="display:flex;justify-content:space-between;padding:6px 4px;cursor:pointer;border-bottom:1px solid var(--line)"><span class="${sign==='+'?'proj':'ctx'}">${sign}${esc(k)}</span><span style="color:var(--dim)">${plural(tm.get(k)||0,'tarefa','tarefas')} · ${plural(nm.get(k)||0,'nota','notas')}</span></div>`).join('')||'<div class="help">nenhuma</div>';
+    return keys.map(k=>`<button class="tgrow" data-s="${sign}" data-n="${esc(k)}"><span class="${sign==='+'?'proj':'ctx'}">${sign}${esc(k)}</span><span>${plural(tm.get(k)||0,'tarefa','tarefas')} · ${plural(nm.get(k)||0,'nota','notas')}</span></button>`).join('')||'<div class="help">nenhuma</div>';
   };
   openSheet(`<h3>Etiquetas · ${esc(wsName())}</h3>
   <div class="help" style="margin-bottom:8px">Toque numa etiqueta para renomear. Vale para as tarefas, os filtros das colunas e as notas deste contexto. Se o novo nome já existir, as duas se juntam. Não dá para desfazer nas notas e nos filtros.</div>
-  <h3 style="margin-top:10px">Projetos</h3>${rows('+',tc.p,nc.p)}
-  <h3 style="margin-top:14px">Contextos</h3>${rows('@',tc.c,nc.c)}
+  <h4>Projetos</h4>${rows('+',tc.p,nc.p)}
+  <h4>Contextos</h4>${rows('@',tc.c,nc.c)}
   <div class="btns"><button class="btn" data-close>Fechar</button></div>`);
   sheet.querySelectorAll('.tgrow').forEach(r=>r.onclick=()=>tagSheet(r.dataset.s,r.dataset.n,tc,nc));
 }
@@ -1270,18 +1324,12 @@ function showIO(){
   $('#io-reset').onclick=()=>{snapshot();const s=freshData();applyData(s);closeSheet();colsEl.innerHTML='';commit('exemplo restaurado')};
 }
 function showMenu(){
-  openSheet(`<h3>Menu</h3><div class="btns" style="flex-direction:column">
-  <button class="btn" id="mn-tg">Etiquetas</button>
-  <button class="btn" id="mn-cal">Calendário</button>
-  <button class="btn" id="mn-nt">Notas</button>
-  <button class="btn" id="mn-e">Editar coluna “${esc(vcols()[focusCol].title)}”</button>
-  <button class="btn" id="mn-n">Nova coluna</button>
-  <button class="btn" id="mn-u">Desfazer última ação</button>
-  <button class="btn" id="mn-sy">Sincronizar (Dropbox)</button>
-  <button class="btn" id="mn-th">Configurações (tema, colunas, letra)</button>
-  <button class="btn" id="mn-io">Importar / exportar todo.txt</button>
-  <button class="btn" id="mn-h">Ajuda e atalhos</button>
-  <button class="btn" data-close>Fechar</button></div>`);
+  openSheet(`<h3>Menu</h3><div class="menu">
+  <h4>Ir para</h4><button id="mn-nt">Notas</button><button id="mn-cal">Calendário</button><button id="mn-tg">Etiquetas</button>
+  <h4>Coluna</h4><button id="mn-e">Editar “${esc(vcols()[focusCol].title)}”</button><button id="mn-n">Nova coluna</button>
+  <h4>Dados</h4><button id="mn-u">Desfazer última ação</button><button id="mn-sy">Sincronizar com o Dropbox</button><button id="mn-io">Importar ou exportar todo.txt</button>
+  <h4>App</h4><button id="mn-th">Ajustes</button><button id="mn-h">Ajuda e atalhos</button></div>
+  <div class="btns"><button class="btn" data-close>Fechar</button></div>`);
   $('#mn-tg').onclick=showTags;$('#mn-cal').onclick=()=>{closeSheet();Cal.open()};$('#mn-nt').onclick=()=>{closeSheet();Notas.open()};$('#mn-e').onclick=()=>openColSheet(focusCol);$('#mn-n').onclick=()=>openColSheet(null);
   $('#mn-u').onclick=()=>{closeSheet();undo()};$('#mn-io').onclick=showIO;$('#mn-th').onclick=showSettings;$('#mn-sy').onclick=showSync;$('#mn-h').onclick=showHelp;
 }
@@ -1293,12 +1341,12 @@ function itemSheet(it){
   <div class="btns" style="margin-top:6px">
     <button class="btn pri1" id="is-do">${t.done?'↺ Reabrir':'✓ Concluir'}</button>
     <button class="btn" id="is-ed">✎ Editar</button>
-    <button class="btn" id="is-nt">📝 Nota</button>
+    <button class="btn" id="is-nt"><svg class="ic" aria-hidden="true"><use href="#i-nota"/></svg> Nota</button>
     <button class="btn" id="is-mk">Selecionar</button>
     <button class="btn danger" id="is-del">Excluir</button>
   </div>
-  ${t.done?'':`<div class="grp"><div class="lab">Prioridade</div><div class="chips">${['A','B','C','D'].map(p=>`<button class="btn sm" data-pri="${p}"><span class="pri" data-p="${p}">(${p})</span></button>`).join('')}<button class="btn sm" data-pri="">sem</button></div></div>
-  <div class="grp"><div class="lab">Adiar ${t.due?'(a partir de '+t.due+')':'(a partir de hoje)'}</div><div class="chips">${[['1d','+1 dia'],['2d','+2 dias'],['1w','+1 semana'],['1m','+1 mês']].map(([v,l])=>`<button class="btn sm" data-pp="${v}">${l}</button>`).join('')}</div></div>`}
+  ${t.done?'':`<div class="fgrp"><div class="lab">Prioridade</div><div class="chips">${['A','B','C','D'].map(p=>`<button class="btn sm" data-pri="${p}"><span class="pri" data-p="${p}">(${p})</span></button>`).join('')}<button class="btn sm" data-pri="">sem</button></div></div>
+  <div class="fgrp"><div class="lab">Adiar ${t.due?'(a partir de '+t.due+')':'(a partir de hoje)'}</div><div class="chips">${[['1d','+1 dia'],['2d','+2 dias'],['1w','+1 semana'],['1m','+1 mês']].map(([v,l])=>`<button class="btn sm" data-pp="${v}">${l}</button>`).join('')}</div></div>`}
   <div class="btns"><button class="btn" data-close>Fechar</button></div>`);
   $('#is-do').onclick=()=>{closeSheet();doTasks([it])};
   $('#is-ed').onclick=()=>{closeSheet();promptText('edit',it.raw,v=>editTask(it,v),'Editar tarefa')};
@@ -1309,8 +1357,8 @@ function itemSheet(it){
 }
 function addSheet(text){
   openSheet(`<h3>Nova tarefa · ${esc(wsName())}</h3><input type="text" id="ad" value="${esc(text!=null?text:prefill())}" placeholder="Texto +projeto @contexto" autocomplete="off">
-  <div class="grp"><div class="lab">Prioridade</div><div class="chips">${['A','B','C'].map(p=>`<button class="btn sm" data-ap="${p}"><span class="pri" data-p="${p}">(${p})</span></button>`).join('')}<button class="btn sm" data-ap="">sem</button></div></div>
-  <div class="grp"><div class="lab">Vencimento</div><div class="chips">${[['hoje','hoje'],['amanhã','amanhã'],['1w','+1 semana'],['',"nenhum"]].map(([v,l])=>`<button class="btn sm" data-ad="${v}">${l}</button>`).join('')}</div></div>
+  <div class="fgrp"><div class="lab">Prioridade</div><div class="chips">${['A','B','C'].map(p=>`<button class="btn sm" data-ap="${p}"><span class="pri" data-p="${p}">(${p})</span></button>`).join('')}<button class="btn sm" data-ap="">sem</button></div></div>
+  <div class="fgrp"><div class="lab">Vencimento</div><div class="chips">${[['hoje','hoje'],['amanhã','amanhã'],['1w','+1 semana'],['',"nenhum"]].map(([v,l])=>`<button class="btn sm" data-ad="${v}">${l}</button>`).join('')}</div></div>
   <div class="btns"><button class="btn pri1" id="ad-ok">Adicionar</button><button class="btn" data-close>Cancelar</button></div>`);
   const i=$('#ad');setTimeout(()=>{i.focus();const n=text!=null?i.value.length:0;i.setSelectionRange(n,n)},50);
   sheet.querySelectorAll('[data-ap]').forEach(b=>b.onclick=()=>{let v=i.value.replace(/^\([A-Z]\)\s*/,'');i.value=(b.dataset.ap?`(${b.dataset.ap}) `:'')+v;i.focus()});
@@ -1402,16 +1450,17 @@ function themePicker(cur){   // dropdown de família + [Claro] [Escuro], estes s
 const themeOf=(fam,mode)=>THEMES.find(x=>x.fam===fam&&x.mode===mode)||THEMES.find(x=>x.fam===fam);   // mantém o modo ao trocar de família
 function showSettings(){
   const cur=curTheme(),bk=colBackup();
-  openSheet(`<div class="help" style="margin-bottom:12px">As tarefas (todo.txt / trabalho.txt), as notas e as colunas (títulos, filtros, ordenação, agrupamento e posição) são sincronizadas pelo Dropbox. Tema, número de colunas na tela e tamanho da letra ficam só neste aparelho e navegador. O PWA instalado e o navegador também têm configurações separadas.</div>
-  <h3>Tema</h3>${themePicker(cur)}
-  ${bk?`<h3 style="margin-top:18px">Colunas anteriores</h3><div class="help" style="margin-bottom:6px">Cópia de ${new Date(bk.date).toLocaleString('pt-BR')}: ${esc(bk.columns.map(c=>c.title).join(' · '))}</div><button class="btn sm" id="col-restore">Restaurar colunas anteriores</button>`:''}
-  <h3 style="margin-top:18px">Colunas na tela (computador)</h3>
+  openSheet(`<h3>Ajustes</h3>
+  <h4 style="margin-top:0">Tema</h4>${themePicker(cur)}
+  ${bk?`<h4>Colunas anteriores</h4><div class="help" style="margin-bottom:6px">Cópia de ${new Date(bk.date).toLocaleString('pt-BR')}: ${esc(bk.columns.map(c=>c.title).join(' · '))}</div><button class="btn sm" id="col-restore">Restaurar colunas anteriores</button>`:''}
+  <h4>Colunas na tela (computador)</h4>
   <div class="chips">${NCOLS.map(n=>`<button class="btn sm${n===curCols()?' pri1':''}" data-nc="${n}">${n}</button>`).join('')}</div>
   <div class="help" style="margin-top:6px">Quantas colunas cabem na largura da janela. Colunas além desse número rolam para o lado. Não vale no celular, que mostra uma por vez.</div>
-  <h3 style="margin-top:18px">Tamanho da letra (computador)</h3>
+  <h4>Tamanho da letra (computador)</h4>
   <div class="chips">${FSIZES.map(n=>`<button class="btn sm${n===curFs()?' pri1':''}" data-fs="${n}">${n}</button>`).join('')}</div>
   <div class="help" style="margin-top:6px">Letra menor deixa caber mais texto por coluna: com 6 ou 7 colunas, experimente 11 ou 12.</div>
-  <h3 style="margin-top:18px">Diagnóstico</h3><div id="diag" class="help">verificando…</div>
+  <h4>O que é sincronizado</h4><div class="help">As tarefas (todo.txt / trabalho.txt), as notas e as colunas (títulos, filtros, ordenação, agrupamento e posição) são sincronizadas pelo Dropbox. Tema, número de colunas na tela e tamanho da letra ficam só neste aparelho e navegador. O PWA instalado e o navegador também têm configurações separadas.</div>
+  <h4>Diagnóstico</h4><div id="diag" class="help">verificando…</div>
   <div class="btns"><button class="btn" data-close>Fechar</button></div>`);
   sheet.querySelectorAll('[data-th]').forEach(b=>b.onclick=()=>{applyTheme(b.dataset.th);showSettings()});
   $('#th-fam').onchange=e=>{const m=(THEMES.find(x=>x.id===curTheme())||THEMES[0]).mode;applyTheme(themeOf(e.target.value,m).id);showSettings();$('#th-fam').focus()};
@@ -1441,9 +1490,10 @@ const KEYMAP={
 const KEYS=Object.keys(KEYMAP);
 document.addEventListener('keydown',e=>{
   if((document.body.classList.contains('notas-on')||document.body.classList.contains('cal-on'))&&!isSheet())return;
-  if(isSheet()){if(e.key==='Escape'){e.preventDefault();closeSheet()}return}
+  if(isSheet()){if(e.key==='Escape'){e.preventDefault();closeSheet()}else if(e.key==='Tab')trapTab(e);return}
   if(e.target.matches&&e.target.matches('input,textarea'))return;
   if(e.metaKey||e.altKey)return;
+  if((e.key==='Enter'||e.key===' ')&&e.target.matches&&e.target.matches('button:focus-visible,a:focus-visible'))return;   // botão alcançado com Tab
   let k=e.key;
   if(['Shift','Control','Alt','Meta','CapsLock','Tab'].includes(k))return;
   if(confirmPending){e.preventDefault();const f=confirmPending;confirmPending=null;f(k==='y'||k==='Y'||k==='s');return}
@@ -1487,7 +1537,7 @@ colsEl.addEventListener('click',e=>{
 colsEl.addEventListener('dblclick',e=>{if(mobile)return;if(e.target.closest('.row'))A.edit();else{const h=e.target.closest('.col-h');if(h&&!e.target.closest('.ed'))openColSheet(+h.parentElement.dataset.c)}});
 
 /* abas e rolagem horizontal no mobile */
-function scrollToCol(c,instant){const w=colsEl.clientWidth;colsEl.scrollTo({left:vis(c)*w,behavior:instant?'auto':'smooth'})}
+function scrollToCol(c,instant){const w=colsEl.clientWidth;colsEl.scrollTo({left:vis(c)*w,behavior:instant||matchMedia('(prefers-reduced-motion: reduce)').matches?'auto':'smooth'})}
 tabsEl.addEventListener('click',e=>{
   const b=e.target.closest('.tab');if(!b)return;
   if(b.dataset.c==='new'){openColSheet(null);return}
@@ -1527,7 +1577,7 @@ $('#b-q').onclick=openSearch;$('#b-qx').onclick=closeSearch;
 $('#fab').onclick=()=>addSheet();
 $('#wsw').addEventListener('click',e=>{const b=e.target.closest('button');if(b)switchWorkspace(b.dataset.ws)});
 $('#sync').onclick=showSync;$('#b-theme').onclick=showSettings;$('#b-newcol').onclick=()=>openColSheet(null);$('#b-help').onclick=showHelp;$('#b-io').onclick=showIO;$('#b-notes').onclick=()=>Notas.open();$('#b-cal').onclick=()=>Cal.open();$('#b-tags').onclick=showTags;$('#b-menu').onclick=showMenu;
-$('#toastundo').onclick=()=>{$('#toast').classList.remove('on');undo()};
+$('#toastundo').onclick=()=>{$('#toast').classList.remove('on');undo();Cal.refresh()};
 $('#selbar').addEventListener('click',e=>{
   const b=e.target.closest('button');if(!b)return;const l=targets();
   switch(b.dataset.a){
@@ -1545,7 +1595,6 @@ $('#selbar').addEventListener('click',e=>{
 const mq=window.matchMedia('(max-width: 760px)');
 function applyLayout(){
   mobile=mq.matches;document.body.classList.toggle('m',mobile);
-  $('#b-menu').style.display=mobile?'':'none';
   render();if(mobile)requestAnimationFrame(()=>scrollToCol(focusCol,true));
 }
 (mq.addEventListener?mq.addEventListener('change',applyLayout):mq.addListener(applyLayout));

@@ -288,19 +288,17 @@ const Notas=(()=>{
 #notas.on{display:flex}
 #notas .nh{display:flex;align-items:center;gap:10px;padding:4px 10px;background:var(--panel);border-bottom:1px solid var(--line);flex:0 0 auto}
 #notas .nh b{font-weight:700;letter-spacing:.02em;flex:0 0 auto} #notas .nh b i{font-style:normal;color:var(--accent)} #notas .nh .nt{color:var(--dim);white-space:nowrap} #notas .sp{flex:1}
-#notas .nbtn{color:var(--dim);font-size:12px;padding:2px 8px;border:1px solid var(--line);border-radius:3px} #notas .nbtn:hover{color:var(--fg);border-color:var(--dim)}
 #notas .nbtn.on{background:var(--accent);color:var(--onaccent);border-color:var(--accent);font-weight:700}
-#notas #n-st{white-space:nowrap;max-width:55vw;overflow:hidden;text-overflow:ellipsis}
 #notas .nb{flex:1;display:flex;min-height:0}
 #notas .ns{flex:0 0 170px;overflow-y:auto;border-right:1px solid var(--line);padding:6px 0;font-size:13px}
-#notas .ns h4{margin:10px 12px 4px;color:var(--dim);font-size:11px;text-transform:uppercase;letter-spacing:.05em;font-weight:700}
+#notas .ns h4{margin:10px 12px 4px;color:var(--dim);font-size:12px;font-weight:400}
 #notas .si{display:flex;justify-content:space-between;gap:8px;padding:5px 12px;cursor:pointer}
 #notas .si:hover{background:var(--cur)} #notas .si.cur{background:var(--selbg);font-weight:700}
 #notas .si .n{color:var(--dim)} #notas .si.p .v{color:var(--proj)} #notas .si.c .v{color:var(--ctx)}
 #notas.noside .ns{display:none}
 #notas .tg.p{color:var(--proj)} #notas .tg.c{color:var(--ctx)} #notas #n-view .tg{cursor:pointer}
 #notas .nl{flex:0 0 320px;min-width:0;display:flex;flex-direction:column;border-right:1px solid var(--line);min-height:0}
-#notas .nl input{margin:8px;padding:7px 9px;background:var(--bg);color:var(--fg);border:1px solid var(--line);border-radius:4px;outline:none;font:inherit}
+#notas .nl input{margin:8px;padding:7px 9px;background:var(--bg);color:var(--fg);border:1px solid var(--line);border-radius:var(--r);outline:none;font:inherit}
 #notas .nl input:focus{border-color:var(--accent)}
 #notas #n-list{flex:1;overflow-y:auto}
 #notas .ni{padding:8px 12px;border-bottom:1px solid var(--line);cursor:pointer}
@@ -316,8 +314,8 @@ const Notas=(()=>{
 #notas #n-view{flex:1;overflow-y:auto;padding:8px 18px 40px;line-height:1.55}
 #notas #n-view h1,#notas #n-view h2,#notas #n-view h3{color:var(--accent);margin:.9em 0 .3em}
 #notas #n-view h1{font-size:1.5em} #notas #n-view h2{font-size:1.25em} #notas #n-view h3{font-size:1.1em}
-#notas #n-view code{background:var(--head);padding:1px 4px;border-radius:3px}
-#notas #n-view pre{background:var(--head);padding:10px;border-radius:4px;overflow-x:auto;tab-size:4} #notas #n-view pre code{background:none;padding:0}
+#notas #n-view code{background:var(--head);padding:1px 4px;border-radius:var(--r)}
+#notas #n-view pre{background:var(--head);padding:10px;border-radius:var(--r);overflow-x:auto;tab-size:4} #notas #n-view pre code{background:none;padding:0}
 #notas .token.comment,#notas .token.prolog,#notas .token.doctype,#notas .token.cdata{color:var(--dim)}
 #notas .token.keyword,#notas .token.tag,#notas .token.selector,#notas .token.atrule,#notas .token.important,#notas .token.deleted{color:var(--proj)}
 #notas .token.string,#notas .token.char,#notas .token.attr-value,#notas .token.regex,#notas .token.inserted{color:var(--meta)}
@@ -334,13 +332,12 @@ const Notas=(()=>{
 body.m #notas .nb{flex-direction:column} body.m #notas #n-side-t{display:none}
 body.m #notas .ns{flex:0 0 auto;display:flex;flex-direction:row;align-items:center;overflow-x:auto;overflow-y:hidden;border-right:0;border-bottom:1px solid var(--line);padding:4px 6px;white-space:nowrap}
 body.m #notas .ns h4{display:none}
-body.m #notas .si{flex:0 0 auto;padding:6px 10px;margin-right:6px;border:1px solid var(--line);border-radius:14px;gap:6px}
+body.m #notas .si{flex:0 0 auto;padding:6px 10px;margin-right:6px;border:1px solid var(--line);border-radius:var(--pill);min-height:44px;align-items:center;gap:6px}
 body.m #notas.edit .ns{display:none}
 body.m #notas .nl{flex:1;border-right:0} body.m #notas .ne{display:none}
 body.m #notas.edit .nl{display:none} body.m #notas.edit .ne{display:flex}
-body.m #notas .mob{display:inline-block} body.m #notas .nbtn{padding:6px 12px;font-size:13px} body.m #notas .nh .l{display:none} body.m #notas .nh{gap:6px;padding:10px 12px} body.m #notas .nh b{font-size:16px}
+body.m #notas .mob{display:inline-block} body.m #notas .nh .l{display:none} body.m #notas .nh{gap:6px;padding:6px 10px} body.m #notas .nh b{font-size:16px}
 body.m #notas textarea{font-size:16px}
-body.m #notas #n-new{position:fixed;right:18px;bottom:calc(20px + env(safe-area-inset-bottom));width:58px;height:58px;padding:0;border:0;border-radius:50%;background:var(--accent);color:var(--onaccent);font-size:30px;display:flex;align-items:center;justify-content:center;box-shadow:0 6px 20px rgba(0,0,0,.5);z-index:1}
 body.m #notas.edit #n-new{display:none}`;
     document.head.appendChild(css);
     root=document.createElement('div');root.id='notas';
@@ -419,7 +416,7 @@ body.m #notas.edit #n-new{display:none}`;
     const q=(qEl.value||'').trim().toLowerCase();
     const l=notes.filter(n=>passFlt(n)&&(!q||(n.texto||'').toLowerCase().includes(q)||n.nome.toLowerCase().includes(q)));
     const tg=n=>{const t=tagMap.get(n.id)||NOTAGS;return t.p.map(x=>`<span class="tg p">+${esc(x)}</span>`).concat(t.c.map(x=>`<span class="tg c">@${esc(x)}</span>`)).join(' ')};
-    listEl.innerHTML=l.length?l.map(n=>`<div class="ni${n.id===curId?' cur':''}" data-id="${esc(n.id)}"><div class="t">${esc(titleOf(n))}</div><div class="s">${esc(snippetOf(n))}</div><div class="d">${fmtDate(n.mod)}${n.sujo?' <span class="u">● não enviada</span>':''} ${tg(n)}</div></div>`).join(''):`<div class="nempty">${q||flt?'Nada encontrado.':'Nenhuma nota ainda. Toque em “+ Nova”.'}</div>`;
+    listEl.innerHTML=l.length?l.map(n=>`<div class="ni${n.id===curId?' cur':''}" data-id="${esc(n.id)}"><div class="t">${esc(titleOf(n)||'Sem título')}</div><div class="s">${esc(snippetOf(n))}</div><div class="d">${fmtDate(n.mod)}${n.sujo?' <span class="u">● não enviada</span>':''} ${tg(n)}</div></div>`).join(''):`<div class="nempty">${q||flt?'Nada encontrado.':'Nenhuma nota ainda. Toque em “+ Nova”.'}</div>`;
   }
   /* índice de etiquetas: as do texto + as herdadas das tarefas ligadas (note:slug) */
   const NOTAGS={p:[],c:[],ip:[],ic:[]};

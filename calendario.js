@@ -25,35 +25,34 @@ const Cal=(()=>{
 #cal.on{display:flex}
 #cal .ch{display:flex;align-items:center;gap:10px;padding:4px 10px;background:var(--panel);border-bottom:1px solid var(--line);flex:0 0 auto}
 #cal .ch b{font-weight:700;letter-spacing:.02em} #cal .ch b i{font-style:normal;color:var(--accent)} #cal .sp{flex:1}
-#cal .cbtn{color:var(--dim);font-size:12px;padding:2px 8px;border:1px solid var(--line);border-radius:3px} #cal .cbtn:hover{color:var(--fg);border-color:var(--dim)}
-#cal #c-title{font-weight:700;min-width:11ch;text-align:center;text-transform:capitalize}
+#cal #c-title{font-weight:700;min-width:11ch;text-align:center}
+#cal #c-title::first-letter,#cal .cd h4::first-letter{text-transform:uppercase}
 #cal .cb{flex:1;display:flex;min-height:0}
 #cal .cg{flex:1;display:flex;flex-direction:column;min-width:0;padding:8px}
 #cal .wd,#cal .gr{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:2px}
-#cal .wd div{color:var(--dim);font-size:11px;text-align:center;padding:2px;text-transform:uppercase}
+#cal .wd div{color:var(--dim);font-size:12px;text-align:center;padding:2px}
 #cal .gr{flex:1;grid-template-rows:repeat(6,minmax(0,1fr))}
-#cal .cc{border:1px solid var(--line);border-radius:3px;padding:2px 4px;overflow:hidden;cursor:pointer;min-height:0;font-size:12px;display:flex;flex-direction:column;gap:1px}
+#cal .cc{border:1px solid var(--line);border-radius:var(--r);padding:2px 4px;overflow:hidden;cursor:pointer;min-height:0;font-size:12px;display:flex;flex-direction:column;gap:1px}
 #cal .cc:hover{background:var(--cur)} #cal .cc.out{opacity:.45}
-#cal .cc.today .dn{background:var(--today);color:var(--bg);font-weight:700;border-radius:8px;padding:0 5px}
+#cal .cc.today .dn{background:var(--today);color:var(--bg);font-weight:700;border-radius:var(--pill);padding:0 5px}
 #cal .cc.cur{background:var(--selbg);border-color:var(--accent)} #cal.fl .cc.cur{outline:2px solid var(--accent)}
 #cal .cc.drop{background:var(--cur);border-color:var(--accent)}
 #cal .cc .dh{display:flex;justify-content:space-between;align-items:center}
 #cal .cc .dn{color:var(--dim)} #cal .cc .cn{color:var(--accent);font-size:11px} #cal .cc .cn.over{color:var(--over);font-weight:700}
 #cal .cc .ev{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-size:11px} #cal .cc .ev.done{text-decoration:line-through;color:var(--dim)} #cal .cc .ev.over{color:var(--over)}
 #cal .cd{flex:0 0 340px;border-left:1px solid var(--line);display:flex;flex-direction:column;min-height:0}
-#cal .cd h4{margin:0;padding:8px 12px;border-bottom:1px solid var(--line);font-size:13px;color:var(--accent);text-transform:capitalize}
+#cal .cd h4{margin:0;padding:8px 12px;border-bottom:1px solid var(--line);font-size:13px;color:var(--accent)}
 #cal #c-list{flex:1;overflow-y:auto}
-#cal .cr{display:flex;gap:8px;padding:6px 12px;border-bottom:1px solid var(--line);cursor:pointer;align-items:flex-start}
+#cal .cr{display:flex;gap:8px;padding:6px 12px;border-bottom:1px solid var(--line);cursor:pointer;align-items:flex-start;box-shadow:inset 3px 0 var(--due,transparent)}
 #cal .cr:hover{background:var(--cur)} #cal .cr.sel{background:var(--selbg)} #cal.fl .cr.sel{outline:2px solid var(--accent);outline-offset:-2px}
 #cal .cr.done .tx{text-decoration:line-through;color:var(--dim)}
-#cal .cr .ck{flex:0 0 auto;width:18px;height:18px;border:1px solid var(--dim);border-radius:50%;line-height:16px;text-align:center;font-size:11px;color:var(--accent)}
+body.m #cal .cr .ck{margin-top:2px} #cal .cr .ck{flex:0 0 auto;width:18px;height:18px;border:1px solid var(--dim);border-radius:50%;line-height:16px;text-align:center;font-size:11px;color:var(--accent)}
 #cal .cr .tx{flex:1;min-width:0;overflow-wrap:anywhere} #cal .cr .tm{color:var(--today);flex:0 0 auto}
 #cal .cempty{padding:24px;color:var(--dim);text-align:center}
 #cal #c-new{display:none}
 body.m #cal .cb{flex-direction:column} body.m #cal .cd{flex:0 0 46%;border-left:0;border-top:1px solid var(--line)}
 body.m #cal .cc .ev{display:none} body.m #cal .cg{padding:4px} body.m #cal .cc{font-size:11px}
-body.m #cal .cbtn{padding:6px 12px;font-size:13px} body.m #cal .ch{gap:6px;padding:10px 12px} body.m #cal .l{display:none}
-body.m #cal #c-new{position:fixed;right:18px;bottom:calc(20px + env(safe-area-inset-bottom));width:58px;height:58px;padding:0;border:0;border-radius:50%;background:var(--accent);color:var(--onaccent);font-size:30px;display:flex;align-items:center;justify-content:center;box-shadow:0 6px 20px rgba(0,0,0,.5);z-index:1}`;
+body.m #cal .ch{gap:4px;padding:6px 10px} body.m #cal .ch b,body.m #cal #c-help{display:none} body.m #cal #c-title{font-size:14px;white-space:nowrap} body.m #cal .l{display:none}`;
     document.head.appendChild(css);
     root=document.createElement('div');root.id='cal';
     root.innerHTML=`<div class="ch"><button class="cbtn" id="c-back" aria-label="Voltar">←<span class="l"> Voltar</span></button><b>Pra<i>Fazer</i></b><span class="l" style="color:var(--dim)">Calendário · <span id="c-ctx"></span></span><span class="sp"></span><button class="cbtn" id="c-prev" aria-label="Mês anterior">‹</button><span id="c-title"></span><button class="cbtn" id="c-next" aria-label="Próximo mês">›</button><button class="cbtn" id="c-today">Hoje</button><span class="sp"></span><button class="cbtn" id="c-help" aria-label="Ajuda">?</button></div>
@@ -116,7 +115,7 @@ body.m #cal #c-new{position:fixed;right:18px;bottom:calc(20px + env(safe-area-in
     const t=it.t;
     openSheet(`<div class="preview">${t.pri?`<span class="pri" data-p="${t.pri}">(${t.pri})</span> `:''}${fmtText(t)}${relLabel(t)}</div>
     <div class="btns" style="margin-top:6px"><button class="btn pri1" id="c-do">${t.done?'↺ Reabrir':'✓ Concluir'}</button></div>
-    ${t.done?'':`<div class="grp"><div class="lab">Mover para</div><div class="chips"><button class="btn sm" id="c-m1">− 1 dia</button><button class="btn sm" id="c-p1">+ 1 dia</button><input type="date" id="c-dt" value="${esc(t.due||'')}"></div></div>`}
+    ${t.done?'':`<div class="fgrp"><div class="lab">Mover para</div><div class="chips"><button class="btn sm" id="c-m1">− 1 dia</button><button class="btn sm" id="c-p1">+ 1 dia</button><input type="date" id="c-dt" value="${esc(t.due||'')}"></div></div>`}
     <div class="btns"><button class="btn" data-close>Fechar</button></div>`);
     document.getElementById('c-do').onclick=()=>{closeSheet();toggle(it)};
     if(!t.done){
@@ -181,8 +180,8 @@ body.m #cal #c-new{position:fixed;right:18px;bottom:calc(20px + env(safe-area-in
     const dt=parseD(sel),l=m.get(sel)||[],cur=curItem();
     root.querySelector('#c-dtitle').textContent=dt.toLocaleDateString('pt-BR',{weekday:'long',day:'numeric',month:'long',year:'numeric'})+(sel===td?' · hoje':'');
     listEl.innerHTML=l.length?l.map(i=>{const t=i.t;
-      return `<div class="cr${t.done?' done':''}${cur&&i.uid===cur.uid?' sel':''}" data-u="${i.uid}" draggable="${mobile?'false':'true'}"><span class="ck">${t.done?'✓':''}</span>${t.time?`<span class="tm">${esc(t.time)}</span>`:''}<span class="tx">${t.pri&&!t.done?`<span class="pri" data-p="${t.pri}">(${t.pri})</span> `:''}${fmtText(t)}</span></div>`}).join('')
-      :'<div class="cempty">Nenhuma tarefa com due: neste dia.<br>Tecle <b>a</b> para adicionar.</div>';
+      return `<div class="cr${t.done?' done':''}${cur&&i.uid===cur.uid?' sel':''}${dueClass(t)?' d-'+dueClass(t):''}" data-u="${i.uid}" draggable="${mobile?'false':'true'}"><span class="ck">${t.done?'✓':''}</span>${t.time?`<span class="tm">${esc(t.time)}</span>`:''}<span class="tx">${t.pri&&!t.done?`<span class="pri" data-p="${t.pri}">(${t.pri})</span> `:''}${fmtText(t)}</span></div>`}).join('')
+      :`<div class="cempty">Nenhuma tarefa vence neste dia.<br>${mobile?'Toque em <b>+</b>':'Tecle <b>a</b>'} para adicionar.</div>`;
     if(cur){const r=listEl.querySelector('.sel');if(r)r.scrollIntoView({block:'nearest'})}
   }
 
